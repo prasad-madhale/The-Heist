@@ -125,11 +125,11 @@ _Safe agent working on Easy level_
 **Observed Behavior on Hard Level**:
 
 * Visited all the treasures once
-* Looted all the treasures
+* Looted all but two treasures
 * Went to exit when the Agent’s capacity was full
 * Avoided Camera’s at all cost
 * Picked up new loot whenever possible
-* Could not flee before the timer was up
+* Fled before the timer was up
 
 ### A* for pathfinding:
 The agent uses A* algorithm for pathfinding. A* uses a heuristic function in order to figure out the path, for this game we use Euclidean distance as the heuristic function for the A* algorithm.

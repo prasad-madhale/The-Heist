@@ -21,7 +21,8 @@ public class AgentPlaythroughTests
         {
             case QLearning.SMART_AGENT: return easy ? 70 : 180;
             case QLearning.NAIVE_AGENT: return easy ? 65 : 180;
-            default: return easy ? 100 : 210; // Tactical and Safe
+            case QLearning.SARSA_AGENT: return easy ? 100 : 180;
+            default: return easy ? 100 : 210; // Tactical
         }
     }
 
