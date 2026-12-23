@@ -50,6 +50,11 @@ public class QLearning : MonoBehaviour {
     double epsilon = 0.2;
     double alpha = 0.2;
 
+    // the SARSA move that is still waiting for its update
+    bool sarsa_pending;
+    int sarsa_state;
+    int sarsa_action;
+
     void Awake()
     {
         instance = this;
@@ -399,6 +404,8 @@ public class QLearning : MonoBehaviour {
 
     public void EnvReset()
     {
+        if (Player.instance.agent_type == SARSA_AGENT)
+            SarsaEndEpisode();
         createModel(Q);
         record_observations();
         transform.position = start_pos;
@@ -535,35 +542,41 @@ public class QLearning : MonoBehaviour {
     }
 
 
-    //Learning function for sarsa
+    // SARSA: the value of a move is learned from the move the agent really makes next, so each
+    // update waits for the following decision, or for the end of the game.
     int SarsaLearner()
     {
-        float rnd = (float)(Random.Range(0, 101)) / 100;
         int currentstate = Player.instance.get_state();
 
-        // random action according to epsilon-greedy 
-        if (rnd < epsilon)
+        // random action according to epsilon-greedy
+        if (Random.value < epsilon)
             action = Random.Range(0, POSSIBLE_MOVES);
         else
             action = getAction(currentstate);
-        
-        action = getAction(currentstate);
         Debug.Log("Sarsa Learning action: " + action);
 
-        int nextstate = Player.instance.get_next_state(action);
+        if (sarsa_pending)
+            SarsaUpdate(reward + gamma * Q[currentstate, action]);
 
         reward = sarsaRewardFunction(action);
-
-        double currentQ = Q[currentstate, action];
-        double maxQ = getMaxQ(nextstate);
-
-        double q = (1 - alpha) * currentQ + alpha * (reward + (gamma * maxQ) - currentQ);
-
-        Q[currentstate, action] = q;
-
-        // epsilon decaying
-        epsilon = 0.9 * epsilon;
+        sarsa_state = currentstate;
+        sarsa_action = action;
+        sarsa_pending = true;
         return action;
+    }
+
+    void SarsaUpdate(double target_value)
+    {
+        Q[sarsa_state, sarsa_action] += alpha * (target_value - Q[sarsa_state, sarsa_action]);
+    }
+
+    // the last move of a game has no next move to learn from
+    void SarsaEndEpisode()
+    {
+        if (sarsa_pending)
+            SarsaUpdate(reward);
+        sarsa_pending = false;
+        epsilon = 0.95 * epsilon;
     }
 
 
@@ -611,17 +624,16 @@ public class QLearning : MonoBehaviour {
             return -5;
         }
 
-        if (Player.instance.time_state() == 1)
-        {
-            if (selected_action == FLEE)
-                return 10;
-        }
-
         if (Player.instance.risk_state() == 1)
         {
             if (selected_action == FLEE)
                 return 10;
         }
+
+        // With time left and unguarded treasure around, giving up on either is a mistake. Without
+        // this the agent learns that running straight to the exit is the quickest reward.
+        if (selected_action == FLEE || selected_action == SKIP_TARGET)
+            return -5;
 
         return 0;
     }
