@@ -6,6 +6,19 @@ The Agent has to carry out a successful robbery and escape within the given time
 
 ![MenuScreen](https://github.com/prasadchelsea33/The-Heist/blob/master/GIFS/MenuScreen.PNG)
 
+#### Build and run:
+The project uses **Unity 6.7 LTS (6000.7.1f1)**. Add the folder in Unity Hub and open it with that version. The first open takes longer while Unity rebuilds its `Library` cache.
+
+- **Play in the editor:** open `Assets/Scenes/ChooseLevel` and press Play.
+- **Build the Mac app:** choose **Heist > Build Mac App**. The app is written to `Builds/The Heist.app`.
+- **Run the tests:** open **Window > General > Test Runner** and run the EditMode tests. They play every agent on both levels.
+
+To build from a terminal, close the project in Unity first, then run:
+
+```bash
+/Applications/Unity/Hub/Editor/6000.7.1f1/Unity.app/Contents/MacOS/Unity -batchmode -quit -projectPath "$PWD" -executeMethod HeistBuild.BuildMac -logFile -
+```
+
 #### Instructions:
 The project consists of two modes of operation first being the already trained models and, another the training phase which has to be accessed by the user by opening the project in Unity.
 

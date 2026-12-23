@@ -27,14 +27,14 @@ public class QLearning : MonoBehaviour {
     const int POSSIBLE_MOVES = 6;
     const int STATES = 512;
 
-    const string smart_model_path = "./models/smart_model.txt";
-    const string smart_train_info = "./training_info/smart_training_info.txt";
+    const string smart_model_path = "models/smart_model.txt";
+    const string smart_train_info = "training_info/smart_training_info.txt";
 
-    const string sarsa_model_path = "./models/sarsa_model.txt";
-    const string sarsa_train_info = "./training_info/sarsa_training_info.txt";
+    const string sarsa_model_path = "models/sarsa_model.txt";
+    const string sarsa_train_info = "training_info/sarsa_training_info.txt";
 
-    const string naive_model_path = "./models/naive_model.txt";
-    const string naive_train_info = "./training_info/naive_training_info.txt";
+    const string naive_model_path = "models/naive_model.txt";
+    const string naive_train_info = "training_info/naive_training_info.txt";
 
     public const int SARSA_AGENT = 4;
     public const int NAIVE_AGENT = 3;
@@ -632,6 +632,16 @@ public class QLearning : MonoBehaviour {
         File.WriteAllText(training_info, string.Empty);
     }
 
+    // In the editor, data lives in the project root. A built app reads the models packed into it
+    // (see Assets/Editor/HeistBuild.cs) and writes to the per-user data folder.
+    static string DataPath(string relativePath, string playerRoot)
+    {
+        string root = Application.isEditor ? Path.GetDirectoryName(Application.dataPath) : playerRoot;
+        string path = Path.Combine(root, relativePath);
+        Directory.CreateDirectory(Path.GetDirectoryName(path));
+        return path;
+    }
+
     string selectModelPath()
     {
         string path = smart_model_path;
@@ -641,7 +651,7 @@ public class QLearning : MonoBehaviour {
         else if (Player.instance.agent_type == NAIVE_AGENT)
             path = naive_model_path;
 
-        return path;
+        return DataPath(path, Application.streamingAssetsPath);
     }
 
     string selectTrainingPath()
@@ -653,7 +663,7 @@ public class QLearning : MonoBehaviour {
         else if (Player.instance.agent_type == NAIVE_AGENT)
             training_path = naive_train_info;
 
-        return training_path;
+        return DataPath(training_path, Application.persistentDataPath);
     }
 
 	int tactical_moves() {
