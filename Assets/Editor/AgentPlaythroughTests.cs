@@ -11,12 +11,22 @@ using UnityEngine.TestTools;
 public class AgentPlaythroughTests
 {
     const float MaxRealSeconds = 60f;
-    static readonly string[] Levels = { "EasyLevel", "HardLevel" };
-    // 1 Tactical, 2 Smart, 3 Naive, 4 Safe
-    static readonly int[] Agents = { 1, 2, 3, 4 };
+
+    // Scores of the models in models/, so an agent playing with another agent's model is caught.
+    // Update them after retraining.
+    static int ExpectedGold(string level, int agent)
+    {
+        bool easy = level == "EasyLevel";
+        switch (agent)
+        {
+            case QLearning.SMART_AGENT: return easy ? 70 : 180;
+            case QLearning.NAIVE_AGENT: return easy ? 65 : 180;
+            default: return easy ? 100 : 210; // Tactical and Safe
+        }
+    }
 
     [UnityTest]
-    public IEnumerator AgentFinishesLevelWithGold([ValueSource(nameof(Levels))] string level, [ValueSource(nameof(Agents))] int agent)
+    public IEnumerator AgentCollectsExpectedGold([Values("EasyLevel", "HardLevel")] string level, [Values(1, 2, 3, 4)] int agent)
     {
         PlayerPrefs.SetInt("agent_type", agent);
         EditorSceneManager.OpenScene("Assets/Scenes/" + level + ".unity");
@@ -36,7 +46,7 @@ public class AgentPlaythroughTests
         Debug.Log("PLAYTHROUGH " + SceneManager.GetActiveScene().name + " agent " + Player.instance.agent_type
             + " gold " + Player.instance.get_player_gold_value() + " fled " + QLearning.instance.Done);
         Assert.LessOrEqual(Timer.instance.timelimit, 0f, "the timer never ran out");
-        Assert.Greater(Player.instance.get_player_gold_value(), 0);
+        Assert.AreEqual(ExpectedGold(level, agent), Player.instance.get_player_gold_value());
 
         yield return new ExitPlayMode();
     }

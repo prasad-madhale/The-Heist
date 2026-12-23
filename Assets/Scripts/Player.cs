@@ -39,12 +39,14 @@ public class Player : MonoBehaviour {
         agent = GetComponent<NavMeshAgent>();
 		anim = GetComponent<Animator> ();
         instance = this;
+        // Has to be in Awake: QLearning.Start picks the model file from agent_type, and Unity
+        // does not guarantee which Start runs first.
+        if(!training)
+            agent_type = PlayerPrefs.GetInt("agent_type");
     }
 		
     void Start() 
 	{
-        if(!training)
-            agent_type = PlayerPrefs.GetInt("agent_type");
         exit_target = GameObject.FindGameObjectWithTag("Exit").transform.position;
         this.player_loot = new List<Loot>();
         player_reset();
