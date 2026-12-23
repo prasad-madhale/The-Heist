@@ -14,9 +14,8 @@ public class GameManager : MonoBehaviour {
 
 void Start()
     {
-		if (Player.instance.training) {
-			Time.timeScale = 10;
-		}
+		// Game over sets this to 0 and it survives scene loads, so every level has to set it again.
+		Time.timeScale = Player.instance.training ? 10 : 1;
     }
 
     void Update () {
