@@ -24,7 +24,6 @@ MonoBehaviour:
   chest: {fileID: 2100000, guid: 64ae43b6b6e887545ad0a92b6b491ec8, type: 2}
   chestClosed: {fileID: 4300000, guid: 4b1205a7235860c479fc94aefe26ebf1, type: 3}
   chestOpen: {fileID: 100000, guid: 5c509bc9e3ce92e418aac359ebdf4281, type: 3}
-  coins: {fileID: 100000, guid: dd8ebbdcc572196408a6805681c6a297, type: 3}
   thief: {fileID: 100074, guid: 741f73214c8e59045b42ebac4be91444, type: 3}
   thiefAnimator: {fileID: 9100000, guid: 4ac07619c9f3e4540a2c69e5754c1c50, type: 2}
   heading: {fileID: 11400000, guid: 0161d805a3764c089bef00bfe00793f5, type: 2}
@@ -34,4 +33,3 @@ MonoBehaviour:
   circle: {fileID: 21300000, guid: 42a4e0e674d4a4682935d269d18f15ad, type: 3}
   ring: {fileID: 21300000, guid: f5a6e46caeef94572a19fcb06a9a6d5a, type: 3}
   soft: {fileID: 21300000, guid: 9cb4db8b034f5484f82c8dc6b4b3504f, type: 3}
-  fade: {fileID: 21300000, guid: 263b501623aef49658d97ec15450c07f, type: 3}

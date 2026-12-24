@@ -1,129 +1,136 @@
-using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
-// A chest starts closed, rattles while it is being cracked, bursts open and sends its coins to the thief
+// A chest starts closed, rattles while it is being cracked, bursts open, and sends its coins to
+// the thief once they are looted
 public class ChestLook : MonoBehaviour
 {
-    const float FlightTime = 0.55f;
+    enum State { Closed, Cracking, Open, Empty }
 
+    const float Enlargement = 1.3f;
+    const float OpeningSpeed = 2.6f;
+    const float TimeToFullRattle = 2;
+    const float IdleShine = 5, CrackingShine = 19, OpenShine = 26;
+
+    public FloatingTexts Announcements;
+
+    State state = State.Closed;
     Treasure treasure;
-    MeshFilter lid;
-    Mesh openMesh;
+    MeshFilter shape;
+    Mesh openShape;
     Renderer coins;
+    TextMeshPro label;
     Light shine;
     ParticleSystem sparkle;
-    TextMeshPro label;
     Vector3 position, scale;
     Quaternion rotation;
-    float cracking = -1, opened = -1, emptied = -1;
-    readonly List<Transform> flying = new List<Transform>();
-    readonly List<Vector3> starts = new List<Vector3>();
+    float crackingTime, opening;
 
     void Start()
     {
         treasure = GetComponent<Treasure>();
-        lid = GetComponent<MeshFilter>();
-        openMesh = lid.sharedMesh;
-        position = transform.position;
-        rotation = transform.rotation;
-        scale = transform.localScale * 1.3f;
-        transform.localScale = scale;
-        foreach (Canvas c in GetComponentsInChildren<Canvas>(true))
-            c.enabled = false;
+        shape = GetComponent<MeshFilter>();
+        openShape = shape.sharedMesh;
+        shape.sharedMesh = LookAssets.Get.chestClosed;
         coins = transform.GetChild(0).GetComponent<Renderer>();
         coins.enabled = false;
-        lid.sharedMesh = LookAssets.Get.chestClosed;
-        shine = LookKit.AddLight("Shine", null, position + Vector3.up * 1.6f, LightType.Point, LookAssets.Gold, 5, 4.5f);
-        sparkle = LookKit.Particles("Sparkle", null, position + Vector3.up * 0.5f, new Color(1f, 0.8f, 0.35f, 0.9f), 0.13f, 1.6f, 0.4f, 5, new Vector3(1.2f, 0.4f, 1.2f), -0.06f);
+        foreach (Canvas oldLabel in GetComponentsInChildren<Canvas>(true))
+            oldLabel.enabled = false;
 
+        position = transform.position;
+        rotation = transform.rotation;
+        scale = transform.localScale * Enlargement;
+        transform.localScale = scale;
+
+        shine = LookKit.PointLight(null, "Shine", position + Vector3.up * 1.6f,
+            new Lamp { Color = LookAssets.Gold, Intensity = IdleShine, Range = 4.5f });
+        sparkle = LookKit.Particles(null, "Sparkle", position + Vector3.up * 0.5f, new ParticleStyle
+        {
+            Color = new Color(1f, 0.8f, 0.35f, 0.9f), Size = 0.13f, Life = 1.6f, Speed = 0.4f, Rate = 5, Gravity = -0.06f,
+            Area = new Vector3(1.2f, 0.4f, 1.2f),
+        });
+        AddLabel();
+    }
+
+    void AddLabel()
+    {
         label = new GameObject("Value").AddComponent<TextMeshPro>();
         label.font = LookAssets.Get.heading;
-        label.text = "<color=#FFC247>" + treasure.gold_value + "</color>\n<size=55%>weight " + treasure.gold_weight;
+        label.text = "<color=#" + ColorUtility.ToHtmlStringRGB(LookAssets.Gold) + ">" + treasure.gold_value + "</color>\n<size=55%>weight " + treasure.gold_weight;
         label.fontSize = 8.5f;
         label.lineSpacing = -22;
         label.alignment = TextAlignmentOptions.Center;
         label.rectTransform.sizeDelta = new Vector2(6, 2);
         label.outlineWidth = 0.2f;
         label.outlineColor = LookAssets.Ink;
+
         Transform view = Camera.main.transform;
-        label.transform.SetPositionAndRotation(position + Vector3.up * 1.6f + Vector3.ProjectOnPlane(view.up, Vector3.up).normalized * 1.0f, view.rotation);
+        Vector3 upOnScreen = Vector3.ProjectOnPlane(view.up, Vector3.up).normalized;
+        label.transform.SetPositionAndRotation(position + Vector3.up * 1.6f + upOnScreen, view.rotation);
     }
 
     void Update()
     {
-        if (cracking < 0 && treasure.breaking_time <= 0)
+        switch (state)
         {
-            cracking = 0;
-            label.enabled = false;
+            case State.Closed:
+                if (treasure.breaking_time <= 0)
+                    StartCracking();
+                break;
+            case State.Cracking:
+                Rattle();
+                if (Player.instance.get_break_time() <= 0)
+                    Open();
+                break;
+            case State.Open:
+                PopOpen();
+                if (coins == null) // the game destroys the pile once it is in the bag
+                    Empty();
+                break;
+            case State.Empty:
+                PopOpen();
+                shine.intensity = Mathf.MoveTowards(shine.intensity, 0, Time.deltaTime * 40);
+                break;
         }
-        if (cracking >= 0 && opened < 0)
-        {
-            cracking += Time.deltaTime;
-            float force = Mathf.Clamp01(cracking / 2);
-            transform.rotation = Quaternion.Euler(0, Mathf.Sin(cracking * 55) * 3.5f * force, 0) * rotation;
-            shine.intensity = 5 + 14 * force;
-            if (Player.instance.get_break_time() <= 0)
-                Open();
-        }
-        else if (opened >= 0 && opened < 1)
-        {
-            opened += Time.deltaTime * 2.6f;
-            transform.localScale = scale * Mathf.LerpUnclamped(0.72f, 1, LookKit.EaseOutBack(opened));
-        }
+    }
 
-        // the game destroys the coin pile once the loot is in the bag
-        if (opened >= 0 && emptied < 0 && transform.childCount > 0 && coins == null)
-            Empty();
-        if (emptied >= 0)
-            Fly();
+    void StartCracking()
+    {
+        state = State.Cracking;
+        label.gameObject.SetActive(false);
+    }
+
+    void Rattle()
+    {
+        crackingTime += Time.deltaTime;
+        float force = Mathf.Clamp01(crackingTime / TimeToFullRattle);
+        transform.rotation = Quaternion.Euler(0, Mathf.Sin(crackingTime * 55) * 3.5f * force, 0) * rotation;
+        shine.intensity = Mathf.Lerp(IdleShine, CrackingShine, force);
     }
 
     void Open()
     {
-        opened = 0;
+        state = State.Open;
         transform.rotation = rotation;
-        lid.sharedMesh = openMesh;
+        shape.sharedMesh = openShape;
         if (coins != null)
             coins.enabled = true;
-        shine.intensity = 26;
+        shine.intensity = OpenShine;
         sparkle.Emit(45);
-        LevelHud.Popup(position + Vector3.up * 1.7f, treasure.gold_value + " gold", LookAssets.Gold);
+        Announcements.Show(position + Vector3.up * 1.7f, treasure.gold_value + " gold", LookAssets.Gold);
+    }
+
+    void PopOpen()
+    {
+        opening += Time.deltaTime * OpeningSpeed;
+        transform.localScale = scale * Mathf.LerpUnclamped(0.72f, 1, LookKit.EaseOutBack(opening));
     }
 
     void Empty()
     {
-        emptied = 0;
-        Destroy(label.gameObject);
+        state = State.Empty;
         ParticleSystem.EmissionModule emission = sparkle.emission;
         emission.rateOverTime = 0;
-        System.Random random = new System.Random(treasure.gold_value);
-        for (int i = 0; i < 12; i++)
-        {
-            Transform coin = LookKit.Part("Coin", LookKit.Primitive(PrimitiveType.Cylinder), LookAssets.Get.gold, null, position, Quaternion.identity, new Vector3(0.3f, 0.035f, 0.3f)).transform;
-            coin.position += new Vector3((float)random.NextDouble() - 0.5f, 0.5f, (float)random.NextDouble() - 0.5f) * 0.9f;
-            flying.Add(coin);
-            starts.Add(coin.position);
-        }
-    }
-
-    void Fly()
-    {
-        emptied += Time.deltaTime;
-        shine.intensity = Mathf.MoveTowards(shine.intensity, 0, Time.deltaTime * 40);
-        for (int i = flying.Count - 1; i >= 0; i--)
-        {
-            float t = (emptied - i * 0.035f) / FlightTime;
-            if (t >= 1)
-            {
-                Destroy(flying[i].gameObject);
-                flying.RemoveAt(i);
-                starts.RemoveAt(i);
-                continue;
-            }
-            t = Mathf.Clamp01(t);
-            Vector3 p = Vector3.Lerp(starts[i], Player.instance.transform.position + Vector3.up * 1.1f, t * t);
-            flying[i].SetPositionAndRotation(p + Vector3.up * Mathf.Sin(t * Mathf.PI) * 1.6f, Quaternion.Euler(t * 720, i * 40, t * 500));
-        }
+        CoinFlight.Launch(position, Player.instance.transform);
     }
 }

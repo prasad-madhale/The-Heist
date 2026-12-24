@@ -1,214 +1,87 @@
 # The Heist
 
-##### Overview
-“The Heist” is an AI adaption of a game “Stolen in 60 seconds”. It’s a burglary game where the AI needs to carefully plan and execute each robbery.
-The Agent has to carry out a successful robbery and escape within the given time limit.
+Four AI thieves, two levels, not much time. Each agent plans its own robbery: crack the chests, dodge the cameras, and get the gold to the van before the clock runs out. Two of them learned to steal with Q-learning, one with SARSA, and one follows a decision tree. All of them find their way with A*.
 
-![MenuScreen](https://github.com/prasadchelsea33/The-Heist/blob/master/GIFS/MenuScreen.PNG)
+Inspired by the game *Stolen in 60 Seconds*, built with Unity.
 
-#### Build and run:
-The project uses **Unity 6.7 LTS (6000.7.1f1)**. Add the folder in Unity Hub and open it with that version. The first open takes longer while Unity rebuilds its `Library` cache.
+| | |
+|---|---|
+| ![Menu with the two levels and four agents](Screenshots/menu.jpg) | ![An agent cracking a chest on the easy level](Screenshots/easy-level.jpg) |
+| ![An agent following its planned path on the hard level](Screenshots/hard-level.jpg) | ![Result card after a successful escape](Screenshots/result.jpg) |
 
-- **Play in the editor:** open `Assets/Scenes/ChooseLevel` and press Play.
-- **Build the Mac app:** choose **Heist > Build Mac App**. The app is written to `Builds/The Heist.app`.
-- **Run the tests:** open **Window > General > Test Runner** and run the EditMode tests. They play every agent on both levels.
+## Quick start
 
-To build from a terminal, close the project in Unity first, then run:
+1. Install [Unity Hub](https://unity.com/download).
+2. Get the code:
+
+   ```bash
+   git clone https://github.com/prasad-madhale/The-Heist.git
+   ```
+
+3. In Unity Hub choose **Add > Add project from disk** and pick the `The-Heist` folder. If you don't have **Unity 6000.7.1f1** (6.7 LTS) yet, Hub offers to install it.
+4. Open the project. The first time takes a few minutes while Unity imports everything.
+5. Open `Assets/Scenes/ChooseLevel.unity` and press **Play**.
+
+Pick a level, then an agent, and watch it work. **Esc** returns to the menu.
+
+## Build and test
+
+| Task | In Unity |
+|---|---|
+| Build the Mac app | **Heist > Build Mac App**, written to `Builds/The Heist.app` |
+| Run the tests | **Window > General > Test Runner > EditMode > Run All** |
+
+From a terminal, with the project closed in Unity:
 
 ```bash
-/Applications/Unity/Hub/Editor/6000.7.1f1/Unity.app/Contents/MacOS/Unity -batchmode -quit -projectPath "$PWD" -executeMethod HeistBuild.BuildMac -logFile -
+UNITY=/Applications/Unity/Hub/Editor/6000.7.1f1/Unity.app/Contents/MacOS/Unity
+
+# build
+"$UNITY" -batchmode -quit -projectPath "$PWD" -executeMethod HeistBuild.BuildMac -logFile -
+
+# test: plays every agent on both levels, which takes a few minutes
+"$UNITY" -batchmode -projectPath "$PWD" -runTests -testPlatform EditMode -testResults "$PWD/Logs/tests.xml" -logFile -
 ```
 
-#### How the visuals work:
-The game uses Unity's Universal Render Pipeline. The scripts in `Assets/Scripts/Look` add the lighting, walls, effects, menu and in-game display when a scene starts, using the files in `Assets/Look`. In the editor's Scene view you still see the plain level, which is what the agents navigate. Training runs keep the plain view.
+## The agents
 
-#### Instructions:
-The project consists of two modes of operation first being the already trained models and, another the training phase which has to be accessed by the user by opening the project in Unity.
+| Agent | Method | Style | Gold, easy (60 s) | Gold, hard (90 s) |
+|---|---|---|---|---|
+| Tactical | Decision tree | Plans every move, needs no training | 100 | 210 |
+| Smart | Q-learning | Swaps its loot for better loot when the bag is full | 70 | 180, out of time |
+| Naive | Q-learning | Only cares about the next reward, never swaps | 65 | 180, out of time |
+| Safe | SARSA | Skips guarded chests, returns to the van at 65% full | 100 | 180 |
 
-_**Instructions to run the pre-trained models in Unity**_:
+The learning agents were trained on the easy level only, so the hard level shows how well that carries over. A chest in view of a camera costs time: every hit takes seconds off the clock.
 
-1. Clone the project
-2. Open Unity, choose open a project option and open the cloned project
-3. Open ‘ChooseLevel’ scene from the Scenes folder in the assets and hit ‘Play’
-4. Once in the scene select the map(Easy/Hard) and agent persona(Tactical/Naive/Smart/Safe) you want to run
-5. Once in the game you can exit to the ChooseLevel scene at anytime using the ‘Esc’ key
+## How it works
 
-_**Instructions to train the models in Unity:**_
+At each decision the agent turns the game into one of 512 states (nine yes/no questions) and picks one of six moves.
 
-1. Follow steps 1 and 2 as mentioned above
-2. Open the ‘EasyLevel’ or ‘HardLevel’ scene depending upon your choice of the
-map and select the ‘agent’ object from the hierarchy that appears to the left
-3. Under the Agent’s inspector (which is to the right) there is a field called agent_type select the type of agent to train using this field: Set agent type to 1,2,3,4 for Tactical agent, Smart agent, Naive agent, Safe agent respectively.
-4. Then find the Training field which is situated below the agent_type field. Set the training field to True. (Very important step)
-5. Hit play to observe the agent training in the selected map
+- **State:** Is the bag full? Is the exit closer than the target? Is there too little time for the target? Is it time to flee? Is the target guarded? Am I at an open chest? Am I at the exit with loot? Is 80% of the time gone? Are all chests visited?
+- **Moves:** go to target, go to exit, pick up treasure, drop treasure at the exit, skip target, flee.
 
-_**Note**_: the trained model for the agent is stored as a text file in models directory and the agents performance measure is stored in the 'training_info' folder
+Learned values are stored as plain text in `models/`, one line per state and move.
 
-#### Important points to remember:
-1. The agents are only trained on the EasyLevel
-2. When agents are run on the Hardlevels they use only the data that they gathered on the easy levels
-3. Every training overwrites the old trained model
-4. The agents find an optimal path pretty quickly on the easy map (in around 15 to 25 trails) and over-training the agent leads to unexpected behavior sometimes
+| Path | Contents |
+|---|---|
+| `Assets/Scripts/QLearning.cs` | Learning, rewards and the decision tree |
+| `Assets/Scripts/Astar.cs`, `Grid.cs` | Pathfinding and choosing the next target |
+| `Assets/Scripts/Player.cs` | The bag, the state and looting |
+| `Assets/Scripts/Look/`, `Assets/Look/` | Lighting, effects, menu and display, added when a scene starts |
+| `Assets/Editor/` | Mac build and playthrough tests |
 
-## Agent
-The agent performs the actions and can be trained using different algorithms like Q-learning or SARSA or it can use the decision tree algorithm.
+The editor's Scene view shows the plain level the agents navigate; the finished look appears when you press Play.
 
-**The agent has 4 different personalities which are as follows:**
+## Train an agent
 
-### _Tactical agent_
- This model works on the decision tree move finder algorithm. It efficiently completes both Easy and Hard levels without prior level knowledge as it is basically a hard-coded agent.
- 
- _Tactical Agent working on Easy Level_
- ![Tactical Agent working on Easy Level](https://github.com/prasadchelsea33/The-Heist/blob/master/GIFS/EasyTactical.gif)
+1. Open `Assets/Scenes/EasyLevel.unity` and select the **agent** object.
+2. In the Inspector, set **Agent_type** to 2 (Smart), 3 (Naive) or 4 (Safe) and tick **Training**.
+3. Press **Play**. The game runs at 10x speed and restarts by itself. 15 to 25 rounds are usually enough, and many more can make the agent worse.
+4. Stop, then untick **Training** before you play or save the scene.
 
-_Tactical Agent working on Hard Level_
-![Tactical Agent working on Hard Level](https://github.com/prasadchelsea33/The-Heist/blob/master/GIFS/HardTactical.gif)
+Training overwrites that agent's file in `models/`, so commit or copy the old one first. Progress is logged in `training_info/`.
 
-**Trained On**: Doesn’t require training
+## License
 
-**Tested On**: Easy and Hard Levels
-
-**Observed Behavior on Hard Level**:
-
-* Visited all the treasures once
-* Looted all the treasures
-* Went to exit when the Agent’s capacity was full
-* Avoided Camera’s at all cost
-* Picked up new loot whenever possible
-* Flee when all the loot was collected
-
-### _Naive agent_
-Uses Q-Learning and is a Naive agent.This model is short-sighted as it has a small gamma value of 0.1. It’s the most innocent agent who is looting for the first time therefore doesn’t exchange less value goods for higher valued ones.
-
-_Naive agent working on Easy Level_
-![Naive agent working on Easy Level](https://github.com/prasadchelsea33/The-Heist/blob/master/GIFS/EasyNaive.gif)
-
-**Trained On**: Trained on easy level
-
-**Tested On**: Easy and Hard Levels
-
-**Observed Behavior on Hard Level**:
-
-* Visited all the treasures once
-* Looted all but two treasures
-* Went to exit when the Agent’s capacity was full
-* Went in front of camera to receive 10 second penalty
-* Picked up new loot whenever possible
-* Could not flee before the timer was up
-
-### _Smart agent_
-Uses Q-Learning and is the smartest agent. This agent has a slight touch of cunningness because it always exchanges loot for a better loot when it doesn’t have capacity for the new loot. But it doesn't avoid cameras.
-
-_Smart agent working on Easy Level_
-![Smart agent working on Easy Level](https://github.com/prasadchelsea33/The-Heist/blob/master/GIFS/EasySmart.gif)
-
-**Trained On**: Trained on easy level
-
-**Tested On**: Easy and Hard Levels
-
-**Observed Behavior on Hard Level**:
-
-* Visited all the treasures once
-* Looted all but two treasures
-* Went to exit when the Agent’s capacity was full
-* Went in front of camera to receive 10 second penalty
-* Picked up new loot whenever possible
-* Could not flee before the timer was up
-
-### _Safe agent_
-Uses SARSA algo and is the safest agent. It doesn't take risk of getting detected. It even goes to the exit when the weight crosses the threshold of 65%. It always fears cameras while looting and hence will never go in front of one. It exchanges less value goods for higher valued ones.
-
-_Safe agent working on Easy level_
-![Safe agent working on Easy level](https://github.com/prasadchelsea33/The-Heist/blob/master/GIFS/EasySafe.gif)
-
-**Trained On**: Trained on easy level
-
-**Tested On**: Easy and Hard Levels
-
-**Observed Behavior on Hard Level**:
-
-* Visited all the treasures once
-* Looted all but two treasures
-* Went to exit when the Agent’s capacity was full
-* Avoided Camera’s at all cost
-* Picked up new loot whenever possible
-* Fled before the timer was up
-
-### A* for pathfinding:
-The agent uses A* algorithm for pathfinding. A* uses a heuristic function in order to figure out the path, for this game we use Euclidean distance as the heuristic function for the A* algorithm.
-
-
-### Q-Learning / SARSA details:
-
-**Possible Moves**: 6
-
-**Possible States**: 512
-
-**Total Q-Points**: 3072
-
-#### MOVES:
-
-*We have defined 6 moves for any given agent:*
-
-1. _**GO TO TARGET**_ -
-This move will take the player to next available treasure and will also make the
-player to break it.
-
-2. _**GO TO EXIT**_ -
-This move will take the player to exit.
-
-3. _**PICK UP TREASURE**_ -
-This move has a dual functionality. For the Naïve Agent, only simple pick-up
-operation will be performed. But, the rest all advance agents use pick-up with an
-exchange-loot policy.
-
-4. _**DROP TREASURE AT EXIT**_ -
-This move will enable player to drop the treasure at the exit when she/he is near
-the exit.
-
-5. _**FLEE**_ -
-This move will take the player to exit, make it drop the looted treasure at exits, and this move will also end the game.
-
-6. _**SKIP TARGET**_ -
-This move will skip the next considered target due to reasons when set. The
-Tactical and Safe Agents usually try to avoid cameras in order to get more time.
-
-#### States in Q-Learning and SARSA:
-
-*Any agent will be in a combination of following 9 states:*
-
-1. _**WEIGHT STATE**_ -
-This state returns 1 if the capacity of the Heist is full, otherwise it will return zero.
-Safe Agent (SARSA) been a safety-first agent, sets this sub-state to 1 after its
-reached 65% of its capacity. Agent is expected to go to the exit and drop weights
-in this case.
-
-2. _**FLEE STATE**_ -
-This state is set to 1 when the count-down has struck below the time agent would
-require reaching the exit, otherwise its zero. This value is checked for every
-frame. Agent is expected to ignore other tasks and reach to the exit.
-
-3. _**ALL TARGETS VISITED STATE**_ -
-This state is set to 1 when the agents visits and loots (or tries to loot) all the treasure, otherwise its zero. Agent is expected to Flee to the exit after that.
-
-4. _**TIME STATE**_ -
-This state is set to 1 when the agents does have enough time to travel to the next treasure, break it open and then travel back to exit, otherwise its zero. Agent is expected to go to next treasure in this case.
-
-5. _**DISTANCE TO TARGET STATE**_ -
-This state is set to 1 distance to exit is greater than distance to the target,
-otherwise its zero. Agent is expected to go to next treasure in this case.
-
-6. _**DETECTION STATE**_ -
-This state is set to 1 when the next treasure (target) selected is secured,
-otherwise its zero.
-
-7. _**RISK STATE**_ -
-This state is set to 1 when at least 80% of the time has elapsed during the game,
-otherwise its zero.
-
-8. _**AT OPEN TREASURE STATE**_ -
-This state is set to 1 when at Agent is near an opened treasure, otherwise its
-zero.
-
-9. _**AT EXIT STATE**_ -
-This state is set to 1 when at Agent is near an exit, otherwise its zero.
+[MIT](LICENSE)

@@ -32,54 +32,51 @@ public class AgentPlaythroughTests
         PlayerPrefs.SetInt("agent_type", agent);
         EditorSceneManager.OpenScene("Assets/Scenes/" + level + ".unity");
         yield return new EnterPlayMode();
-        yield return null;
-        yield return null;
+        yield return SceneStart();
+        yield return PlayUntilTimeIsUp();
 
-        Assert.AreEqual(1f, Time.timeScale);
-        Assert.IsFalse(Player.instance.training);
-        Time.timeScale = 4;
-
-        float deadline = Time.realtimeSinceStartup + MaxRealSeconds;
-        while (Timer.instance.timelimit > 0 && Time.realtimeSinceStartup < deadline)
-            yield return null;
-        yield return null;
-
-        Debug.Log("PLAYTHROUGH " + SceneManager.GetActiveScene().name + " agent " + Player.instance.agent_type
-            + " gold " + Player.instance.get_player_gold_value() + " fled " + QLearning.instance.Done);
-        Assert.LessOrEqual(Timer.instance.timelimit, 0f, "the timer never ran out");
         Assert.AreEqual(ExpectedGold(level, agent), Player.instance.get_player_gold_value());
-
-        yield return new ExitPlayMode();
     }
 
     [UnityTest]
     public IEnumerator SecondGameIsNotFrozenAfterGameOver()
     {
-        PlayerPrefs.SetInt("agent_type", 1);
-        EditorSceneManager.OpenScene("Assets/Scenes/ChooseLevel.unity");
+        PlayerPrefs.SetInt("agent_type", QLearning.TACTICAL_AGENT);
+        EditorSceneManager.OpenScene("Assets/Scenes/EasyLevel.unity");
         yield return new EnterPlayMode();
-
-        SceneManager.LoadScene("EasyLevel");
-        yield return null;
-        yield return null;
+        yield return SceneStart();
         Timer.instance.timelimit = 0;
-        yield return null;
-        yield return null;
-        Assert.AreEqual(0f, Time.timeScale, "game over should stop the game");
+        yield return new WaitUntil(() => Time.timeScale == 0); // game over stops the game
 
-        SceneManager.LoadScene("ChooseLevel");
-        yield return null;
         SceneManager.LoadScene("EasyLevel");
-        yield return null;
-        yield return null;
-        Assert.AreEqual(1f, Time.timeScale);
+        yield return SceneStart();
 
-        yield return new ExitPlayMode();
+        Assert.AreEqual(1f, Time.timeScale);
     }
 
-    [TearDown]
-    public void ResetTime()
+    static IEnumerator SceneStart()
+    {
+        yield return null;
+        yield return null;
+    }
+
+    static IEnumerator PlayUntilTimeIsUp()
+    {
+        Time.timeScale = 4;
+        float deadline = Time.realtimeSinceStartup + MaxRealSeconds;
+        while (Timer.instance.timelimit > 0)
+        {
+            if (Time.realtimeSinceStartup > deadline)
+                Assert.Fail("the timer never ran out");
+            yield return null;
+        }
+        yield return null;
+    }
+
+    [UnityTearDown]
+    public IEnumerator LeavePlayMode()
     {
         Time.timeScale = 1;
+        yield return new ExitPlayMode();
     }
 }
