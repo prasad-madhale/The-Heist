@@ -12,7 +12,7 @@ public class ThiefLook : MonoBehaviour
     ParticleSystem dust;
     LineRenderer route;
     Vector3 last;
-    float speed, sinceStep;
+    float speed, sinceStep, stoodStill;
     string playing;
     readonly List<Vector3> points = new List<Vector3>();
 
@@ -65,7 +65,15 @@ public class ThiefLook : MonoBehaviour
         else if (player.get_break_time() > 0) { Activity = "Cracking the chest"; Show("crack", true); }
         else if (player.get_looting_time() > 0) { Activity = "Grabbing the loot"; Show("grab", true); }
         else if (speed > 0.6f) { Activity = Destination(); Show("run", false); }
-        else Show("idle", false);
+        else
+        {
+            Show("idle", false);
+            stoodStill += Time.deltaTime;
+            if (stoodStill > 0.6f)
+                Activity = "Standing still";
+        }
+        if (speed > 0.6f || Working)
+            stoodStill = 0;
 
         sinceStep += Time.deltaTime;
         if (speed > 1.5f && sinceStep > 0.16f)
@@ -79,15 +87,16 @@ public class ThiefLook : MonoBehaviour
 
     string Destination()
     {
-        if (player.flee)
-            return "Running for the exit";
         switch (QLearning.instance.CurrentAction)
         {
-            case QLearning.GO_TO_EXIT: return "Taking loot to the van";
+            case QLearning.GO_TO_EXIT: return player.get_player_gold_weight() > 0 ? "Taking loot to the van" : "Heading for the van";
+            case QLearning.FLEE: return "Running for the exit";
             case QLearning.GO_TO_TARGET: return "Heading for a chest";
             default: return Activity;
         }
     }
+
+    bool Working => player.get_break_time() > 0 || player.get_looting_time() > 0;
 
     void Show(string state, bool repeat)
     {

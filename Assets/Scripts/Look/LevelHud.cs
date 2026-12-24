@@ -192,7 +192,7 @@ public class LevelHud : MonoBehaviour
             bool escaped = QLearning.instance.Done;
             endTitle.text = escaped ? "ESCAPED" : "OUT OF TIME";
             endTitle.color = escaped ? LookAssets.Green : LookAssets.Red;
-            endNote.text = "The " + LookAssets.AgentNames[Mathf.Clamp(Player.instance.agent_type, 1, 4)] + " agent " + (escaped ? "got away in time" : "never made it to the van");
+            endNote.text = "The " + LookAssets.AgentNames[Mathf.Clamp(Player.instance.agent_type, 1, 4)] + " agent " + (escaped ? "got away in time" : "did not get away in time");
             end.gameObject.SetActive(true);
         }
         endAge += dt;
