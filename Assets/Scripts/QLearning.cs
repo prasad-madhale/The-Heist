@@ -76,7 +76,7 @@ public class QLearning : MonoBehaviour {
 		action = 0;
         runcount = 0;
         start_pos = gameObject.transform.position;
-        if(Player.instance.training)
+        if(is_learning())
             makeEmpty();
         else
             readModel();
@@ -87,15 +87,7 @@ public class QLearning : MonoBehaviour {
     // Update is called once per frame
     void Update() {
         if (Done && Player.instance.training)
-        {
             EnvReset();
-			if(Player.instance.agent_type == NAIVE_AGENT) {
-				ittr_count += 1f;
-				float des_epsilon = (float)(Mathf.Pow ((float)0.8, ittr_count));
-				epsilon = Mathf.Max ((float)0.01, des_epsilon);
-				alpha = (float)(Mathf.Pow((float)0.9 , ittr_count));
-			} 
-        }
 
         if(Player.instance.visited_all_state() == 1)
         {
@@ -228,10 +220,10 @@ public class QLearning : MonoBehaviour {
     {
         int model_action = getAction(Player.instance.get_state());
 
-        // The model may never have met this state in training, and then it picks the first action.
-        // With nothing left to steal the agent would stand still until the time is up.
-        bool nothing_to_steal = model_action == GO_TO_TARGET && target == null;
-        return nothing_to_steal ? FLEE : model_action;
+        // A model that rarely met this state in training may still want a chest when all are gone.
+        // The agent would then stand still until the time is up.
+        bool needs_target = model_action == GO_TO_TARGET || model_action == SKIP_TARGET;
+        return needs_target && target == null ? FLEE : model_action;
     }
 
     int move_decider()
@@ -414,8 +406,13 @@ public class QLearning : MonoBehaviour {
     {
         if (Player.instance.agent_type == SARSA_AGENT)
             SarsaEndEpisode();
-        createModel(Q);
-        record_observations();
+        if (Player.instance.agent_type == NAIVE_AGENT)
+            NaiveEndEpisode();
+        if (is_learning())
+        {
+            createModel(Q);
+            record_observations();
+        }
         transform.position = start_pos;
         busy = false;
         Done = false;
@@ -423,6 +420,20 @@ public class QLearning : MonoBehaviour {
         Timer.instance.timer_reset();
         Astar.instance.reset();
         //Turret.instance.TurretReset();
+    }
+
+    // the Tactical agent has nothing to learn, so it must not write a model
+    bool is_learning()
+    {
+        return Player.instance.training && Player.instance.agent_type != TACTICAL_AGENT;
+    }
+
+    // the Naive agent explores and learns less with every game, also when the time ran out
+    void NaiveEndEpisode()
+    {
+        ittr_count += 1f;
+        epsilon = Mathf.Max(0.01f, Mathf.Pow(0.8f, ittr_count));
+        alpha = Mathf.Pow(0.9f, ittr_count);
     }
 
     void Tasks(int selected_action)
@@ -638,8 +649,8 @@ public class QLearning : MonoBehaviour {
                 return 10;
         }
 
-        // Early in the game, with unguarded treasure around, giving up on either is a mistake. Without
-        // this the agent learns that running straight to the exit is the quickest reward.
+        // In every other case, giving up on a target or the game is a mistake. Without this
+        // the agent learns that running straight to the exit is the quickest reward.
         if (selected_action == FLEE || selected_action == SKIP_TARGET)
             return -5;
 

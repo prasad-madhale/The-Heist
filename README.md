@@ -51,7 +51,7 @@ UNITY=/Applications/Unity/Hub/Editor/6000.7.1f1/Unity.app/Contents/MacOS/Unity
 | Naive | Q-learning | Only cares about the next reward, never swaps | 65 | 180, out of time |
 | Safe | SARSA | Skips guarded chests, returns to the van at 65% full | 100 | 180 |
 
-The learning agents were trained on the easy level only, so the hard level shows how well that carries over. A chest in view of a camera costs time: every hit takes seconds off the clock.
+The learning agents were trained on the easy level only, so the hard level shows how well that carries over. Getting close to a camera costs 5 seconds, once per camera.
 
 The four agents on the easy level, sped up:
 
