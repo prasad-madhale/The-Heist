@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.SceneManagement;
+using System.Globalization;
 using System.IO;
 using System.Text;
 
@@ -14,6 +15,7 @@ public class QLearning : MonoBehaviour {
     double[,] Q = new double[STATES,POSSIBLE_MOVES];
     public static QLearning instance;
     public bool Done;
+    public int CurrentAction { get { return action; } }
 
     // ACTIONS:
     public const int GO_TO_TARGET = 0;
@@ -27,14 +29,14 @@ public class QLearning : MonoBehaviour {
     const int POSSIBLE_MOVES = 6;
     const int STATES = 512;
 
-    const string smart_model_path = "./models/smart_model.txt";
-    const string smart_train_info = "./training_info/smart_training_info.txt";
+    const string smart_model_path = "models/smart_model.txt";
+    const string smart_train_info = "training_info/smart_training_info.txt";
 
-    const string sarsa_model_path = "./models/sarsa_model.txt";
-    const string sarsa_train_info = "./training_info/sarsa_training_info.txt";
+    const string sarsa_model_path = "models/sarsa_model.txt";
+    const string sarsa_train_info = "training_info/sarsa_training_info.txt";
 
-    const string naive_model_path = "./models/naive_model.txt";
-    const string naive_train_info = "./training_info/naive_training_info.txt";
+    const string naive_model_path = "models/naive_model.txt";
+    const string naive_train_info = "training_info/naive_training_info.txt";
 
     public const int SARSA_AGENT = 4;
     public const int NAIVE_AGENT = 3;
@@ -49,6 +51,12 @@ public class QLearning : MonoBehaviour {
     double gamma = 0.3;
     double epsilon = 0.2;
     double alpha = 0.2;
+    const double SARSA_EPSILON_DECAY = 0.95;
+
+    // the SARSA move that is still waiting for its update
+    bool sarsa_pending;
+    int sarsa_state;
+    int sarsa_action;
 
     void Awake()
     {
@@ -68,8 +76,9 @@ public class QLearning : MonoBehaviour {
 		action = 0;
         runcount = 0;
         start_pos = gameObject.transform.position;
-        makeEmpty();
-        if(!Player.instance.training)
+        if(is_learning())
+            makeEmpty();
+        else
             readModel();
     }
 
@@ -78,15 +87,7 @@ public class QLearning : MonoBehaviour {
     // Update is called once per frame
     void Update() {
         if (Done && Player.instance.training)
-        {
             EnvReset();
-			if(Player.instance.agent_type == NAIVE_AGENT) {
-				ittr_count += 1f;
-				float des_epsilon = (float)(Mathf.Pow ((float)0.8, ittr_count));
-				epsilon = Mathf.Max ((float)0.01, des_epsilon);
-				alpha = (float)(Mathf.Pow((float)0.9 , ittr_count));
-			} 
-        }
 
         if(Player.instance.visited_all_state() == 1)
         {
@@ -217,8 +218,12 @@ public class QLearning : MonoBehaviour {
 
     int useModel()
     {
-        int currentstate = Player.instance.get_state();
-        return getAction(currentstate);
+        int model_action = getAction(Player.instance.get_state());
+
+        // A model that rarely met this state in training may still want a chest when all are gone.
+        // The agent would then stand still until the time is up.
+        bool needs_target = model_action == GO_TO_TARGET || model_action == SKIP_TARGET;
+        return needs_target && target == null ? FLEE : model_action;
     }
 
     int move_decider()
@@ -399,8 +404,15 @@ public class QLearning : MonoBehaviour {
 
     public void EnvReset()
     {
-        createModel(Q);
-        record_observations();
+        if (Player.instance.agent_type == SARSA_AGENT)
+            SarsaEndEpisode();
+        if (Player.instance.agent_type == NAIVE_AGENT)
+            NaiveEndEpisode();
+        if (is_learning())
+        {
+            createModel(Q);
+            record_observations();
+        }
         transform.position = start_pos;
         busy = false;
         Done = false;
@@ -408,6 +420,20 @@ public class QLearning : MonoBehaviour {
         Timer.instance.timer_reset();
         Astar.instance.reset();
         //Turret.instance.TurretReset();
+    }
+
+    // the Tactical agent has nothing to learn, so it must not write a model
+    bool is_learning()
+    {
+        return Player.instance.training && Player.instance.agent_type != TACTICAL_AGENT;
+    }
+
+    // the Naive agent explores and learns less with every game, also when the time ran out
+    void NaiveEndEpisode()
+    {
+        ittr_count += 1f;
+        epsilon = Mathf.Max(0.01f, Mathf.Pow(0.8f, ittr_count));
+        alpha = Mathf.Pow(0.9f, ittr_count);
     }
 
     void Tasks(int selected_action)
@@ -486,7 +512,7 @@ public class QLearning : MonoBehaviour {
         {
             for (int j = 0; j < POSSIBLE_MOVES;j++)
             {
-                strb.Append(Q[i, j]+"\n");
+                strb.Append(Q[i, j].ToString(CultureInfo.InvariantCulture)+"\n");
             }
         }
 
@@ -505,7 +531,7 @@ public class QLearning : MonoBehaviour {
                 {
                     if (str.Peek() >= 0)
                     {
-                        Q[i, j] = double.Parse(str.ReadLine());
+                        Q[i, j] = double.Parse(str.ReadLine(), CultureInfo.InvariantCulture);
                     }
                     else
                         return;
@@ -535,35 +561,41 @@ public class QLearning : MonoBehaviour {
     }
 
 
-    //Learning function for sarsa
+    // SARSA: the value of a move is learned from the move the agent really makes next, so each
+    // update waits for the following decision, or for the end of the game.
     int SarsaLearner()
     {
-        float rnd = (float)(Random.Range(0, 101)) / 100;
         int currentstate = Player.instance.get_state();
 
-        // random action according to epsilon-greedy 
-        if (rnd < epsilon)
+        // random action according to epsilon-greedy
+        if (Random.value < epsilon)
             action = Random.Range(0, POSSIBLE_MOVES);
         else
             action = getAction(currentstate);
-        
-        action = getAction(currentstate);
         Debug.Log("Sarsa Learning action: " + action);
 
-        int nextstate = Player.instance.get_next_state(action);
+        if (sarsa_pending)
+            SarsaUpdate(reward + gamma * Q[currentstate, action]);
 
         reward = sarsaRewardFunction(action);
-
-        double currentQ = Q[currentstate, action];
-        double maxQ = getMaxQ(nextstate);
-
-        double q = (1 - alpha) * currentQ + alpha * (reward + (gamma * maxQ) - currentQ);
-
-        Q[currentstate, action] = q;
-
-        // epsilon decaying
-        epsilon = 0.9 * epsilon;
+        sarsa_state = currentstate;
+        sarsa_action = action;
+        sarsa_pending = true;
         return action;
+    }
+
+    void SarsaUpdate(double target_value)
+    {
+        Q[sarsa_state, sarsa_action] += alpha * (target_value - Q[sarsa_state, sarsa_action]);
+    }
+
+    // the last move of a game has no next move to learn from
+    void SarsaEndEpisode()
+    {
+        if (sarsa_pending)
+            SarsaUpdate(reward);
+        sarsa_pending = false;
+        epsilon = SARSA_EPSILON_DECAY * epsilon;
     }
 
 
@@ -611,17 +643,16 @@ public class QLearning : MonoBehaviour {
             return -5;
         }
 
-        if (Player.instance.time_state() == 1)
-        {
-            if (selected_action == FLEE)
-                return 10;
-        }
-
         if (Player.instance.risk_state() == 1)
         {
             if (selected_action == FLEE)
                 return 10;
         }
+
+        // In every other case, giving up on a target or the game is a mistake. Without this
+        // the agent learns that running straight to the exit is the quickest reward.
+        if (selected_action == FLEE || selected_action == SKIP_TARGET)
+            return -5;
 
         return 0;
     }
@@ -629,7 +660,16 @@ public class QLearning : MonoBehaviour {
     void makeEmpty()
     {
         string training_info = selectTrainingPath();
+        Directory.CreateDirectory(Path.GetDirectoryName(training_info));
         File.WriteAllText(training_info, string.Empty);
+    }
+
+    // In the editor, data lives in the project root. A built app only plays: it reads the models
+    // packed into it (see Assets/Editor/HeistBuild.cs).
+    static string DataPath(string relativePath, string playerRoot)
+    {
+        string root = Application.isEditor ? Path.GetDirectoryName(Application.dataPath) : playerRoot;
+        return Path.Combine(root, relativePath);
     }
 
     string selectModelPath()
@@ -641,7 +681,7 @@ public class QLearning : MonoBehaviour {
         else if (Player.instance.agent_type == NAIVE_AGENT)
             path = naive_model_path;
 
-        return path;
+        return DataPath(path, Application.streamingAssetsPath);
     }
 
     string selectTrainingPath()
@@ -653,7 +693,7 @@ public class QLearning : MonoBehaviour {
         else if (Player.instance.agent_type == NAIVE_AGENT)
             training_path = naive_train_info;
 
-        return training_path;
+        return DataPath(training_path, Application.persistentDataPath);
     }
 
 	int tactical_moves() {

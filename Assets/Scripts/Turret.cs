@@ -24,6 +24,9 @@ public class Turret : MonoBehaviour
     void Start()
     {
         instance = this;
+        // The easy level's scene has the thief saved here, which let the camera hit at any distance
+        // before the first range check.
+        target = null;
         InvokeRepeating("UpdateTarget", 0f, 0.5f);
     }
 

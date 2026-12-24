@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e963c3eb4e6a940339ca7a79969dd8ae, type: 3}
+  m_Name: LookAssets
+  m_EditorClassIdentifier: Assembly-CSharp::LookAssets
+  post: {fileID: 11400000, guid: 86f720badff21405bbd35e632c6a0df9, type: 2}
+  surface: {fileID: 2100000, guid: db231064eef224fb8b90b27512c7d46b, type: 2}
+  glow: {fileID: 2100000, guid: c4883b759f2494259bc036242e8ca70b, type: 2}
+  floor: {fileID: 2100000, guid: 7a0c32393afaa4f8d92d3fa417cf548e, type: 2}
+  lawn: {fileID: 2100000, guid: 58adf21c99cac42a6ad3e93612b18e76, type: 2}
+  additive: {fileID: 2100000, guid: 9af28040526434b8db775eb909bcf5f2, type: 2}
+  gold: {fileID: 2100000, guid: 93f8e7331ec5744058d5b1b6e908e048, type: 2}
+  thiefSkin: {fileID: 2100000, guid: aa7b39a7b5bd0394b9588bd39905b5f7, type: 2}
+  thiefGear: {fileID: 2100000, guid: ba9ed8f46aa841c46a5cabb9f8df427f, type: 2}
+  chest: {fileID: 2100000, guid: 64ae43b6b6e887545ad0a92b6b491ec8, type: 2}
+  chestClosed: {fileID: 4300000, guid: 4b1205a7235860c479fc94aefe26ebf1, type: 3}
+  chestOpen: {fileID: 100000, guid: 5c509bc9e3ce92e418aac359ebdf4281, type: 3}
+  thief: {fileID: 100074, guid: 741f73214c8e59045b42ebac4be91444, type: 3}
+  thiefAnimator: {fileID: 9100000, guid: 4ac07619c9f3e4540a2c69e5754c1c50, type: 2}
+  heading: {fileID: 11400000, guid: 0161d805a3764c089bef00bfe00793f5, type: 2}
+  body: {fileID: 11400000, guid: 5302535af1044152a457ed104f1f4b91, type: 2}
+  panel: {fileID: 21300000, guid: 36c7be97dbc53457a8551b950fb05662, type: 3}
+  outline: {fileID: 21300000, guid: f66a8141912ae46c0aed49bbdeacc5b2, type: 3}
+  circle: {fileID: 21300000, guid: 42a4e0e674d4a4682935d269d18f15ad, type: 3}
+  ring: {fileID: 21300000, guid: f5a6e46caeef94572a19fcb06a9a6d5a, type: 3}
+  soft: {fileID: 21300000, guid: 9cb4db8b034f5484f82c8dc6b4b3504f, type: 3}

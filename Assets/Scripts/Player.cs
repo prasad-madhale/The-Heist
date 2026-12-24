@@ -8,6 +8,7 @@ using UnityEngine.UI;
 public class Player : MonoBehaviour {
 	
     public static Player instance;
+	public const string AGENT_TYPE_KEY = "agent_type"; // the saved choice from the menu
 	public int CAPACITY = 21;
 	public int agent_type;
 
@@ -39,12 +40,14 @@ public class Player : MonoBehaviour {
         agent = GetComponent<NavMeshAgent>();
 		anim = GetComponent<Animator> ();
         instance = this;
+        // Has to be in Awake: QLearning.Start picks the model file from agent_type, and Unity
+        // does not guarantee which Start runs first.
+        if(!training)
+            agent_type = PlayerPrefs.GetInt(AGENT_TYPE_KEY, QLearning.TACTICAL_AGENT);
     }
 		
     void Start() 
 	{
-        if(!training)
-            agent_type = PlayerPrefs.GetInt("agent_type");
         exit_target = GameObject.FindGameObjectWithTag("Exit").transform.position;
         this.player_loot = new List<Loot>();
         player_reset();
@@ -184,6 +187,11 @@ public class Player : MonoBehaviour {
 	public float get_looting_time()
 	{
 		return loot_time;
+	}
+
+	public float get_break_time()
+	{
+		return break_time;
 	}
 
 	public int get_gold_weight_at_exit()
