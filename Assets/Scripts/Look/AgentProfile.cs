@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 // How each of QLearning's agent types is presented to the player
@@ -30,12 +31,8 @@ public class AgentProfile
             "Avoids being spotted, and heads for the van before the bag gets too heavy."),
     };
 
-    // A level opened directly in the editor may have no saved choice; it then plays as Tactical
     public static AgentProfile Of(Player player)
     {
-        foreach (AgentProfile profile in All)
-            if (profile.Type == player.agent_type)
-                return profile;
-        return All[0];
+        return Array.Find(All, profile => profile.Type == player.agent_type);
     }
 }

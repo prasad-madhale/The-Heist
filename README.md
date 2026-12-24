@@ -4,10 +4,7 @@ Four AI thieves, two levels, not much time. Each agent plans its own robbery: cr
 
 Inspired by the game *Stolen in 60 Seconds*, built with Unity.
 
-| | |
-|---|---|
-| ![Menu with the two levels and four agents](Screenshots/menu.jpg) | ![An agent cracking a chest on the easy level](Screenshots/easy-level.jpg) |
-| ![An agent following its planned path on the hard level](Screenshots/hard-level.jpg) | ![Result card after a successful escape](Screenshots/result.jpg) |
+![The Tactical agent robbing the hard level and escaping with 210 gold](GIFS/HardTactical.gif)
 
 ## Quick start
 
@@ -23,6 +20,8 @@ Inspired by the game *Stolen in 60 Seconds*, built with Unity.
 5. Open `Assets/Scenes/ChooseLevel.unity` and press **Play**.
 
 Pick a level, then an agent, and watch it work. **Esc** returns to the menu.
+
+![The menu, with two levels and four agents to choose from](GIFS/Menu.gif)
 
 ## Build and test
 
@@ -54,6 +53,14 @@ UNITY=/Applications/Unity/Hub/Editor/6000.7.1f1/Unity.app/Contents/MacOS/Unity
 
 The learning agents were trained on the easy level only, so the hard level shows how well that carries over. A chest in view of a camera costs time: every hit takes seconds off the clock.
 
+The four agents on the easy level, sped up:
+
+| Tactical | Smart |
+|---|---|
+| ![Tactical agent on the easy level](GIFS/EasyTactical.gif) | ![Smart agent on the easy level](GIFS/EasySmart.gif) |
+| **Naive** | **Safe** |
+| ![Naive agent on the easy level](GIFS/EasyNaive.gif) | ![Safe agent on the easy level](GIFS/EasySafe.gif) |
+
 ## How it works
 
 At each decision the agent turns the game into one of 512 states (nine yes/no questions) and picks one of six moves.
@@ -80,7 +87,7 @@ The editor's Scene view shows the plain level the agents navigate; the finished 
 3. Press **Play**. The game runs at 10x speed and restarts by itself. 15 to 25 rounds are usually enough, and many more can make the agent worse.
 4. Stop, then untick **Training** before you play or save the scene.
 
-Training overwrites that agent's file in `models/`, so commit or copy the old one first. Progress is logged in `training_info/`.
+Training overwrites that agent's files in `models/` and `training_info/` (the log of each round), so commit or copy the old ones first.
 
 ## License
 

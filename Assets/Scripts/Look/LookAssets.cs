@@ -6,11 +6,11 @@ using UnityEngine.Rendering;
 public class LookAssets : ScriptableObject
 {
     public VolumeProfile post;
-    public Material surface;    // lit, tinted per use
-    public Material glow;       // unlit, tinted per use; brighter than 1 makes it bloom
+    public Material surface; // lit, tinted per use
+    public Material glow; // unlit, tinted per use; brighter than 1 makes it bloom
     public Material floor;
     public Material lawn;
-    public Material additive;   // unlit, vertex coloured, for beams and particles
+    public Material additive; // unlit, vertex coloured, for beams and particles
     public Material gold;
     public Material thiefSkin, thiefGear, chest;
     public Mesh chestClosed;

@@ -42,7 +42,7 @@ public class Player : MonoBehaviour {
         // Has to be in Awake: QLearning.Start picks the model file from agent_type, and Unity
         // does not guarantee which Start runs first.
         if(!training)
-            agent_type = PlayerPrefs.GetInt("agent_type");
+            agent_type = PlayerPrefs.GetInt("agent_type", QLearning.TACTICAL_AGENT);
     }
 		
     void Start() 

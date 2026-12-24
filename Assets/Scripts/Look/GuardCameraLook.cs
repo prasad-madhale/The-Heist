@@ -1,7 +1,7 @@
 using UnityEngine;
 
-// Shows what a security camera covers. The beam sweeps while the camera is idle and locks on when
-// it has spotted the thief; the camera's own aiming code is untouched.
+// Gives a security camera a beam that sweeps while it is idle and locks on when it has spotted the
+// thief. The beam shows how far the camera sees, but the camera itself notices the thief from any side.
 public class GuardCameraLook : MonoBehaviour
 {
     const float BeamAngle = 46;

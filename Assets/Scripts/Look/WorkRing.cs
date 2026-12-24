@@ -5,7 +5,7 @@ using UnityEngine.UI;
 public class WorkRing : MonoBehaviour
 {
     Image ring;
-    float duration;
+    float duration, lastTimeLeft;
 
     public void Build()
     {
@@ -20,14 +20,17 @@ public class WorkRing : MonoBehaviour
 
     public void Hide()
     {
-        duration = 0;
+        lastTimeLeft = 0;
         gameObject.SetActive(false);
     }
 
     public void Show(Vector2 position, float timeLeft, Color color)
     {
         gameObject.SetActive(true);
-        duration = Mathf.Max(duration, timeLeft);
+        bool newJob = timeLeft > lastTimeLeft;
+        if (newJob)
+            duration = timeLeft;
+        lastTimeLeft = timeLeft;
         ring.fillAmount = 1 - timeLeft / duration;
         ring.color = color;
         ((RectTransform)transform).anchoredPosition = position;

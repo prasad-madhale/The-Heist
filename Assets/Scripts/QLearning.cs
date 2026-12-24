@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.SceneManagement;
+using System.Globalization;
 using System.IO;
 using System.Text;
 
@@ -50,6 +51,7 @@ public class QLearning : MonoBehaviour {
     double gamma = 0.3;
     double epsilon = 0.2;
     double alpha = 0.2;
+    const double SARSA_EPSILON_DECAY = 0.95;
 
     // the SARSA move that is still waiting for its update
     bool sarsa_pending;
@@ -74,8 +76,9 @@ public class QLearning : MonoBehaviour {
 		action = 0;
         runcount = 0;
         start_pos = gameObject.transform.position;
-        makeEmpty();
-        if(!Player.instance.training)
+        if(Player.instance.training)
+            makeEmpty();
+        else
             readModel();
     }
 
@@ -494,7 +497,7 @@ public class QLearning : MonoBehaviour {
         {
             for (int j = 0; j < POSSIBLE_MOVES;j++)
             {
-                strb.Append(Q[i, j]+"\n");
+                strb.Append(Q[i, j].ToString(CultureInfo.InvariantCulture)+"\n");
             }
         }
 
@@ -513,7 +516,7 @@ public class QLearning : MonoBehaviour {
                 {
                     if (str.Peek() >= 0)
                     {
-                        Q[i, j] = double.Parse(str.ReadLine());
+                        Q[i, j] = double.Parse(str.ReadLine(), CultureInfo.InvariantCulture);
                     }
                     else
                         return;
@@ -577,7 +580,7 @@ public class QLearning : MonoBehaviour {
         if (sarsa_pending)
             SarsaUpdate(reward);
         sarsa_pending = false;
-        epsilon = 0.95 * epsilon;
+        epsilon = SARSA_EPSILON_DECAY * epsilon;
     }
 
 
@@ -631,7 +634,7 @@ public class QLearning : MonoBehaviour {
                 return 10;
         }
 
-        // With time left and unguarded treasure around, giving up on either is a mistake. Without
+        // Early in the game, with unguarded treasure around, giving up on either is a mistake. Without
         // this the agent learns that running straight to the exit is the quickest reward.
         if (selected_action == FLEE || selected_action == SKIP_TARGET)
             return -5;
@@ -642,6 +645,7 @@ public class QLearning : MonoBehaviour {
     void makeEmpty()
     {
         string training_info = selectTrainingPath();
+        Directory.CreateDirectory(Path.GetDirectoryName(training_info));
         File.WriteAllText(training_info, string.Empty);
     }
 
@@ -650,9 +654,7 @@ public class QLearning : MonoBehaviour {
     static string DataPath(string relativePath, string playerRoot)
     {
         string root = Application.isEditor ? Path.GetDirectoryName(Application.dataPath) : playerRoot;
-        string path = Path.Combine(root, relativePath);
-        Directory.CreateDirectory(Path.GetDirectoryName(path));
-        return path;
+        return Path.Combine(root, relativePath);
     }
 
     string selectModelPath()

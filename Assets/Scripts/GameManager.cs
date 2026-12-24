@@ -7,6 +7,8 @@ using UnityEngine.UI;
 
 public class GameManager : MonoBehaviour {
 
+    const float TRAINING_SPEED = 10;
+
     public GameObject astar;
     public Text gameover;
     public Text endGameGoldValue;
@@ -15,7 +17,7 @@ public class GameManager : MonoBehaviour {
 void Start()
     {
 		// Game over sets this to 0 and it survives scene loads, so every level has to set it again.
-		Time.timeScale = Player.instance.training ? 10 : 1;
+		Time.timeScale = Player.instance.training ? TRAINING_SPEED : 1;
     }
 
     void Update () {
