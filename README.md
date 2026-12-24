@@ -19,6 +19,9 @@ To build from a terminal, close the project in Unity first, then run:
 /Applications/Unity/Hub/Editor/6000.7.1f1/Unity.app/Contents/MacOS/Unity -batchmode -quit -projectPath "$PWD" -executeMethod HeistBuild.BuildMac -logFile -
 ```
 
+#### How the visuals work:
+The game uses Unity's Universal Render Pipeline. The scripts in `Assets/Scripts/Look` add the lighting, walls, effects, menu and in-game display when a scene starts, using the files in `Assets/Look`. In the editor's Scene view you still see the plain level, which is what the agents navigate. Training runs keep the plain view.
+
 #### Instructions:
 The project consists of two modes of operation first being the already trained models and, another the training phase which has to be accessed by the user by opening the project in Unity.
 

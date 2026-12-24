@@ -188,6 +188,11 @@ public class Player : MonoBehaviour {
 		return loot_time;
 	}
 
+	public float get_break_time()
+	{
+		return break_time;
+	}
+
 	public int get_gold_weight_at_exit()
 	{
 		return gold_weight_at_exit;

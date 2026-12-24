@@ -14,6 +14,7 @@ public class QLearning : MonoBehaviour {
     double[,] Q = new double[STATES,POSSIBLE_MOVES];
     public static QLearning instance;
     public bool Done;
+    public int CurrentAction { get { return action; } }
 
     // ACTIONS:
     public const int GO_TO_TARGET = 0;
