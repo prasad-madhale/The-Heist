@@ -226,8 +226,12 @@ public class QLearning : MonoBehaviour {
 
     int useModel()
     {
-        int currentstate = Player.instance.get_state();
-        return getAction(currentstate);
+        int model_action = getAction(Player.instance.get_state());
+
+        // The model may never have met this state in training, and then it picks the first action.
+        // With nothing left to steal the agent would stand still until the time is up.
+        bool nothing_to_steal = model_action == GO_TO_TARGET && target == null;
+        return nothing_to_steal ? FLEE : model_action;
     }
 
     int move_decider()
@@ -649,8 +653,8 @@ public class QLearning : MonoBehaviour {
         File.WriteAllText(training_info, string.Empty);
     }
 
-    // In the editor, data lives in the project root. A built app reads the models packed into it
-    // (see Assets/Editor/HeistBuild.cs) and writes to the per-user data folder.
+    // In the editor, data lives in the project root. A built app only plays: it reads the models
+    // packed into it (see Assets/Editor/HeistBuild.cs).
     static string DataPath(string relativePath, string playerRoot)
     {
         string root = Application.isEditor ? Path.GetDirectoryName(Application.dataPath) : playerRoot;

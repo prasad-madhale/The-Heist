@@ -84,7 +84,7 @@ The editor's Scene view shows the plain level the agents navigate; the finished 
 
 1. Open `Assets/Scenes/EasyLevel.unity` and select the **agent** object.
 2. In the Inspector, set **Agent_type** to 2 (Smart), 3 (Naive) or 4 (Safe) and tick **Training**.
-3. Press **Play**. The game runs at 10x speed and restarts by itself. 15 to 25 rounds are usually enough, and many more can make the agent worse.
+3. Press **Play**. The game runs at 10x speed and restarts by itself. 15 to 25 rounds are usually enough for Smart and Naive, and many more can make them worse. The included Safe agent had 60.
 4. Stop, then untick **Training** before you play or save the scene.
 
 Training overwrites that agent's files in `models/` and `training_info/` (the log of each round), so commit or copy the old ones first.

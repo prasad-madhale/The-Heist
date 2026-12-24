@@ -102,7 +102,7 @@ public class MenuLook : MonoBehaviour
 
     static void Play(AgentProfile agent)
     {
-        PlayerPrefs.SetInt("agent_type", agent.Type);
+        PlayerPrefs.SetInt(Player.AGENT_TYPE_KEY, agent.Type);
         SceneManager.LoadScene(selectedLevel);
     }
 

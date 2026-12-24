@@ -12,36 +12,39 @@ public class AgentPlaythroughTests
 {
     const float MaxRealSeconds = 60f;
 
-    // Scores of the models in models/, so an agent playing with another agent's model is caught.
-    // Update them after retraining.
-    static int ExpectedGold(string level, int agent)
+    // What the models in models/ achieve. Update this after retraining.
+    static (int gold, bool escaped) ExpectedResult(string level, int agent)
     {
         bool easy = level == "EasyLevel";
         switch (agent)
         {
-            case QLearning.SMART_AGENT: return easy ? 70 : 180;
-            case QLearning.NAIVE_AGENT: return easy ? 65 : 180;
-            case QLearning.SARSA_AGENT: return easy ? 100 : 180;
-            default: return easy ? 100 : 210; // Tactical
+            case QLearning.TACTICAL_AGENT: return easy ? (100, true) : (210, true);
+            case QLearning.SMART_AGENT: return easy ? (70, true) : (180, false);
+            case QLearning.NAIVE_AGENT: return easy ? (65, true) : (180, false);
+            case QLearning.SARSA_AGENT: return easy ? (100, true) : (180, true);
+            default: throw new System.ArgumentException("no agent " + agent);
         }
     }
 
     [UnityTest]
-    public IEnumerator AgentCollectsExpectedGold([Values("EasyLevel", "HardLevel")] string level, [Values(1, 2, 3, 4)] int agent)
+    public IEnumerator AgentGetsExpectedResult(
+        [Values("EasyLevel", "HardLevel")] string level,
+        [Values(QLearning.TACTICAL_AGENT, QLearning.SMART_AGENT, QLearning.NAIVE_AGENT, QLearning.SARSA_AGENT)] int agent)
     {
-        PlayerPrefs.SetInt("agent_type", agent);
+        PlayerPrefs.SetInt(Player.AGENT_TYPE_KEY, agent);
         EditorSceneManager.OpenScene("Assets/Scenes/" + level + ".unity");
         yield return new EnterPlayMode();
         yield return SceneStart();
         yield return PlayUntilTimeIsUp();
 
-        Assert.AreEqual(ExpectedGold(level, agent), Player.instance.get_player_gold_value());
+        (int gold, bool escaped) result = (Player.instance.get_player_gold_value(), QLearning.instance.Done);
+        Assert.AreEqual(ExpectedResult(level, agent), result);
     }
 
     [UnityTest]
     public IEnumerator SecondGameIsNotFrozenAfterGameOver()
     {
-        PlayerPrefs.SetInt("agent_type", QLearning.TACTICAL_AGENT);
+        PlayerPrefs.SetInt(Player.AGENT_TYPE_KEY, QLearning.TACTICAL_AGENT);
         EditorSceneManager.OpenScene("Assets/Scenes/EasyLevel.unity");
         yield return new EnterPlayMode();
         yield return SceneStart();

@@ -8,6 +8,7 @@ using UnityEngine.UI;
 public class Player : MonoBehaviour {
 	
     public static Player instance;
+	public const string AGENT_TYPE_KEY = "agent_type"; // the saved choice from the menu
 	public int CAPACITY = 21;
 	public int agent_type;
 
@@ -42,7 +43,7 @@ public class Player : MonoBehaviour {
         // Has to be in Awake: QLearning.Start picks the model file from agent_type, and Unity
         // does not guarantee which Start runs first.
         if(!training)
-            agent_type = PlayerPrefs.GetInt("agent_type", QLearning.TACTICAL_AGENT);
+            agent_type = PlayerPrefs.GetInt(AGENT_TYPE_KEY, QLearning.TACTICAL_AGENT);
     }
 		
     void Start() 

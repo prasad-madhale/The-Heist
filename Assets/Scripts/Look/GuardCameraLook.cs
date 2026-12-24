@@ -46,7 +46,7 @@ public class GuardCameraLook : MonoBehaviour
             ? AngleOf(turret.target.position - beam.position)
             : restingAngle + Mathf.Sin(Time.time * SweepSpeed) * SweepAngle;
         float turnSpeed = spotted ? FollowSpeed : ReturnSpeed;
-        beam.rotation = Quaternion.Slerp(beam.rotation, Quaternion.Euler(0, angle, 0), Time.deltaTime * turnSpeed);
+        beam.rotation = Quaternion.Slerp(beam.rotation, Quaternion.Euler(0, angle, 0), LookKit.Smoothing(turnSpeed, Time.deltaTime));
         lamp.transform.rotation = beam.rotation * Quaternion.Euler(24, 0, 0);
 
         alarm = Mathf.MoveTowards(alarm, spotted ? 1 : 0, Time.deltaTime * 4);
