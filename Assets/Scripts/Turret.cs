@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -7,7 +7,6 @@ public class Turret : MonoBehaviour
 
     public Transform target;
     public Transform rotate;
-    public static Turret instance; 
     [Header("Attributtes")]
 
 
@@ -23,16 +22,10 @@ public class Turret : MonoBehaviour
     // Use this for initialization
     void Start()
     {
-        instance = this;
         // The easy level's scene has the thief saved here, which let the camera hit at any distance
         // before the first range check.
         target = null;
         InvokeRepeating("UpdateTarget", 0f, 0.5f);
-    }
-
-    public void TurretReset()
-    {
-        fireCtdwn = 1;
     }
 
     //Search objects mareked as  "". Mark closests, check in range and set target = that object 

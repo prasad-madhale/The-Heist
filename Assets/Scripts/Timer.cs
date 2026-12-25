@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -9,6 +9,8 @@ public class Timer : MonoBehaviour {
     public Text timer;
     public float timelimit = 60f;
     public float resetTimer;
+    public int penalties;
+    float share_left = 1;
 
     private void Awake()
     {
@@ -17,6 +19,13 @@ public class Timer : MonoBehaviour {
     void Start () {
         instance = this;
         resetTimer = timelimit;
+        timelimit *= share_left;
+    }
+
+    // call this before the level starts
+    public void StartLate(float share)
+    {
+        share_left = share;
     }
 	
 	// Update is called once per frame
@@ -30,9 +39,10 @@ public class Timer : MonoBehaviour {
         timer.text = "Timer - " + timertext;
     }
 
-    public void timer_reset()
+    // being caught by a camera costs time
+    public void penalize(float seconds)
     {
-        timelimit = resetTimer;
-        timer.color = Color.black;
+        timelimit -= seconds;
+        penalties++;
     }
 }

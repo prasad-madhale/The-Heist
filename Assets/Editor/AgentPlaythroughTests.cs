@@ -11,6 +11,7 @@ using UnityEngine.TestTools;
 public class AgentPlaythroughTests
 {
     const float MaxRealSeconds = 60f;
+    const float SecondsPerFrame = 1f / 60; // of game time, so that every run plays out the same
 
     // What the models in models/ achieve. Update this after retraining.
     static (int gold, bool escaped) ExpectedResult(string level, int agent)
@@ -65,7 +66,7 @@ public class AgentPlaythroughTests
 
     static IEnumerator PlayUntilTimeIsUp()
     {
-        Time.timeScale = 4;
+        Time.captureDeltaTime = SecondsPerFrame;
         float deadline = Time.realtimeSinceStartup + MaxRealSeconds;
         while (Timer.instance.timelimit > 0)
         {
@@ -80,6 +81,7 @@ public class AgentPlaythroughTests
     public IEnumerator LeavePlayMode()
     {
         Time.timeScale = 1;
+        Time.captureDeltaTime = 0;
         yield return new ExitPlayMode();
     }
 }
