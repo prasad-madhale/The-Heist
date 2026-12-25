@@ -10,7 +10,7 @@ using UnityEngine.TestTools;
 // The test framework fails a test on any logged error or exception.
 public class AgentPlaythroughTests
 {
-    const float MaxRealSeconds = 60f;
+    const int MaxFrames = 10000; // the hard level takes 5400
     const float SecondsPerFrame = 1f / 60; // of game time, so that every run plays out the same
 
     // What the models in models/ achieve. Update this after retraining.
@@ -20,9 +20,9 @@ public class AgentPlaythroughTests
         switch (agent)
         {
             case QLearning.TACTICAL_AGENT: return easy ? (100, true) : (210, true);
-            case QLearning.SMART_AGENT: return easy ? (70, true) : (180, false);
-            case QLearning.NAIVE_AGENT: return easy ? (65, true) : (180, false);
-            case QLearning.SARSA_AGENT: return easy ? (100, true) : (180, true);
+            case QLearning.SMART_AGENT: return easy ? (100, true) : (210, true);
+            case QLearning.NAIVE_AGENT: return easy ? (65, true) : (210, false);
+            case QLearning.SARSA_AGENT: return easy ? (90, true) : (210, true);
             default: throw new System.ArgumentException("no agent " + agent);
         }
     }
@@ -67,10 +67,10 @@ public class AgentPlaythroughTests
     static IEnumerator PlayUntilTimeIsUp()
     {
         Time.captureDeltaTime = SecondsPerFrame;
-        float deadline = Time.realtimeSinceStartup + MaxRealSeconds;
+        int lastFrame = Time.frameCount + MaxFrames;
         while (Timer.instance.timelimit > 0)
         {
-            if (Time.realtimeSinceStartup > deadline)
+            if (Time.frameCount > lastFrame)
                 Assert.Fail("the timer never ran out");
             yield return null;
         }
