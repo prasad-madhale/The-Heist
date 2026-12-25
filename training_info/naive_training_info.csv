@@ -1,0 +1,13 @@
+seed,games,level,gold,escaped,seconds_left,camera_hits
+1,20,EasyLevel,15,0,0.0,1
+1,20,HardLevel,60,0,0.0,1
+1,40,EasyLevel,65,1,4.3,1
+1,40,HardLevel,60,0,0.0,1
+1,60,EasyLevel,65,1,13.6,1
+1,60,HardLevel,210,0,0.0,1
+1,80,EasyLevel,65,1,13.7,1
+1,80,HardLevel,210,0,0.0,1
+1,100,EasyLevel,65,1,13.7,1
+1,100,HardLevel,210,0,0.0,1
+1,120,EasyLevel,65,1,13.6,1
+1,120,HardLevel,210,0,0.0,1

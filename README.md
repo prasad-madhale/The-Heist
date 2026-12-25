@@ -72,14 +72,6 @@ At each decision the agent turns the game into one of 512 states (nine yes/no qu
 
 Learned values are stored as plain text in `models/`, one line per state and move.
 
-### Q-learning or SARSA?
-
-Q-learning assumes it will always play its best move next. SARSA counts on what it really does next, random experiments included. To compare only that difference, both learned with the Smart agent's rewards and rules, NSEEDS times each:
-
-![Learning curves of Q-learning and SARSA on both levels](GIFS/LearningCurves.svg)
-
-FINDINGS
-
 | Path | Contents |
 |---|---|
 | `Assets/Scripts/Learning/` | Q-learning, SARSA, rewards, the decision tree and training |
@@ -90,6 +82,14 @@ FINDINGS
 | `Assets/Editor/` | Mac build, training menu and tests |
 
 The editor's Scene view shows the plain level the agents navigate; the finished look appears when you press Play.
+
+### Q-learning or SARSA?
+
+Q-learning assumes it will always play its best move next. SARSA counts on what it really does next, random experiments included. To compare only that difference, both learned with the Smart agent's rewards and rules, five times each, with different luck:
+
+![Learning curves of Q-learning and SARSA on both levels](GIFS/LearningCurves.svg)
+
+The result is a tie. Both usually find a good robbery within 60 to 100 games. From game 60 on, Q-learning escaped the hard level in 29 of 50 tests and SARSA in 31 of 50. Neither settles down completely, because the agents never stop learning and one move in twenty stays random. The results of every test are in `training_info/`.
 
 ## Train an agent
 
