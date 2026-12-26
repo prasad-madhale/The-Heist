@@ -73,13 +73,13 @@ public class AgentPlaythroughTests
 
     static IEnumerator SceneStart()
     {
+        Time.captureDeltaTime = SecondsPerFrame;
         yield return null;
         yield return null;
     }
 
     static IEnumerator PlayUntilTimeIsUp()
     {
-        Time.captureDeltaTime = SecondsPerFrame;
         int lastFrame = Time.frameCount + MaxFrames;
         while (Timer.instance.timelimit > 0)
         {

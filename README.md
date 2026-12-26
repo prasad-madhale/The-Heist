@@ -47,7 +47,7 @@ UNITY=/Applications/Unity/Hub/Editor/6000.7.1f1/Unity.app/Contents/MacOS/Unity
 | Agent | Method | Style | Gold, easy (60 s) | Gold, hard (90 s) |
 |---|---|---|---|---|
 | Tactical | Decision tree | Plans every move, needs no training | 100 | 210 |
-| Smart | Q-learning | Plans ahead, swaps its loot for better loot when the bag is full | 100 | 210 |
+| Smart | Q-learning | Plans ahead, can swap its loot for better loot that doesn't fit | 100 | 210 |
 | Naive | Q-learning | Only cares about the next reward, never swaps | 50 | 60 |
 | Safe | SARSA | Hates cameras, returns to the van at 65% full | 100 | 210 |
 
@@ -97,7 +97,7 @@ Choose **Heist > Train > Smart**, **Naive** or **Safe**. The agent starts from n
 Results depend on luck, so each included agent is the best of several runs. To do the same from a terminal, with the project closed in Unity:
 
 ```bash
-# smart, naive or sarsa (the Safe agent), five runs
+# smart, naive, sarsa (the Safe agent) or smart_with_sarsa (for the comparison), five runs
 "$UNITY" -batchmode -projectPath "$PWD" -executeMethod HeistTraining.TrainFromCommandLine -recipe smart -runs 5 -logFile -
 ```
 

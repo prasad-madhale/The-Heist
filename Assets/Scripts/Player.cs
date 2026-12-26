@@ -205,7 +205,7 @@ public class Player : MonoBehaviour {
 
     public void drop_treasure_at_exit()
     {
-		if (Vector3.Distance (transform.position, exit_target) <= 1) {
+		if (Vector3.Distance (transform.position, exit_target) <= REACH) {
 			gold_weight_at_exit += gold_weight;
 			gold_weight = 0;
 			player_loot.Clear ();
@@ -255,7 +255,7 @@ public class Player : MonoBehaviour {
 
 	public void add_loot(Loot treasure_loot)
 	{
-		if (Vector3.Distance (transform.position, current_treasure.transform.position) <= 1) 
+		if (Vector3.Distance (transform.position, current_treasure.transform.position) <= REACH) 
 		{
 			gold_weight += treasure_loot.loot_weight;
 			gold_value += treasure_loot.loot_value;
@@ -268,7 +268,7 @@ public class Player : MonoBehaviour {
 		if (current_treasure != null) {
 			Loot treasure_loot = current_treasure.GetComponent<Treasure>().get_treasure_loot(); 
 			if (is_accepting_loot (treasure_loot.loot_weight)) { 
-				if ((current_treasure != null) && (Vector3.Distance(transform.position, current_treasure.transform.position) <= 1)) {
+				if ((current_treasure != null) && (Vector3.Distance(transform.position, current_treasure.transform.position) <= REACH)) {
 					current_loot = treasure_loot;
 					return true;
 				}
@@ -288,7 +288,7 @@ public class Player : MonoBehaviour {
             Loot treasure_loot = current_treasure.GetComponent<Treasure>().get_treasure_loot();
 
 			if (is_accepting_loot (treasure_loot.loot_weight)) { 
-				if ((current_treasure != null) && (Vector3.Distance(transform.position, current_treasure.transform.position) <= 1)) {
+				if ((current_treasure != null) && (Vector3.Distance(transform.position, current_treasure.transform.position) <= REACH)) {
 					current_loot = treasure_loot;
 					return true;
 				}
@@ -310,7 +310,7 @@ public class Player : MonoBehaviour {
             }
             if (found_exchange)
             {
-                if (current_treasure != null && Vector3.Distance(transform.position, current_treasure.transform.position) <= 1) {
+                if (current_treasure != null && Vector3.Distance(transform.position, current_treasure.transform.position) <= REACH) {
 					current_loot = treasure_loot;
 					player_loot.Remove (it_loot);
 					gold_weight -= it_loot.loot_weight;

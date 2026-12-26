@@ -81,7 +81,7 @@ public class Astar : MonoBehaviour {
     {
 		GameObject toberemoved = Player.instance.get_current_treasure();
 
-		if ((toberemoved == null) || (Vector3.Distance(Player.instance.transform.position, toberemoved.transform.position) > 1)) {
+		if ((toberemoved == null) || (Vector3.Distance(Player.instance.transform.position, toberemoved.transform.position) > Player.REACH)) {
 			QLearning.instance.busy = false;
 			return;
 		}
