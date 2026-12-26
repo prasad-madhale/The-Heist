@@ -43,6 +43,19 @@ public class AgentPlaythroughTests
     }
 
     [UnityTest]
+    public IEnumerator EscapedThiefStopsStealing()
+    {
+        PlayerPrefs.SetInt(Player.AGENT_TYPE_KEY, QLearning.TACTICAL_AGENT);
+        EditorSceneManager.OpenScene("Assets/Scenes/EasyLevel.unity");
+        yield return new EnterPlayMode();
+        QLearning.instance.Done = true;
+        yield return SceneStart();
+        yield return PlayUntilTimeIsUp();
+
+        Assert.AreEqual(0, Player.instance.get_player_gold_value());
+    }
+
+    [UnityTest]
     public IEnumerator SecondGameIsNotFrozenAfterGameOver()
     {
         PlayerPrefs.SetInt(Player.AGENT_TYPE_KEY, QLearning.TACTICAL_AGENT);

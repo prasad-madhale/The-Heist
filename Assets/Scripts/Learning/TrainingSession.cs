@@ -38,7 +38,7 @@ public class TrainingSession : MonoBehaviour
     public static TrainingSession Begin(TrainingPlan plan)
     {
         TrainingSession session = new GameObject("Training").AddComponent<TrainingSession>();
-        session.plan = plan;
+        session.StartTraining(plan);
         return session;
     }
 
@@ -56,8 +56,9 @@ public class TrainingSession : MonoBehaviour
         Time.captureDeltaTime = 0;
     }
 
-    void Start()
+    void StartTraining(TrainingPlan newPlan)
     {
+        plan = newPlan;
         Time.captureDeltaTime = SecondsPerFrame;
         Directory.CreateDirectory(Path.GetDirectoryName(LogPath));
         File.WriteAllText(LogPath, "seed,games,level,gold,escaped,seconds_left,camera_hits\n");

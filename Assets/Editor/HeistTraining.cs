@@ -6,7 +6,7 @@ using UnityEngine;
 // -executeMethod HeistTraining.TrainFromCommandLine and these options:
 //   -recipe smart    smart, naive, sarsa (the Safe agent) or smart_with_sarsa, see Recipe.cs
 //   -seed 1 -runs 5  trains 5 times, with seeds 1 to 5
-//   -games 240       games per run
+//   -games 240       games per run, rounded up to a multiple of 20
 public static class HeistTraining
 {
     static TrainingPlan plan;

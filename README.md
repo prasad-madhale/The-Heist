@@ -88,7 +88,7 @@ Q-learning assumes it will always play its best move next. SARSA counts on what 
 
 ![Learning curves of Q-learning and SARSA on both levels](GIFS/LearningCurves.svg)
 
-Q-learning did better here. From game 100 on, it escaped in all 128 tests and took home 149 gold on average. SARSA escaped in 115 of 128 and took home 133. Both can find the same best robberies, but SARSA gets there later and slips back more often, probably because it learns from its own random experiments too. Eight runs on two levels is a small sample, so don't read it as a general rule. The results of every test are in `training_info/`.
+Q-learning did better here. From game 100 on, it escaped in all 128 tests and took home 149 gold on average. SARSA escaped in 115 of 128 and took home 133. On the easy level SARSA found the best robbery more often (4 of 8 runs, against 1 of 8), but on the hard level it learned more slowly and slipped back more often, probably because it learns from its own random experiments too. Eight runs on two levels is a small sample, so don't read it as a general rule. The results of every test are in `training_info/`.
 
 ## Train an agent
 

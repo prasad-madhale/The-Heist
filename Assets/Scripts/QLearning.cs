@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -53,10 +52,9 @@ public class QLearning : MonoBehaviour {
 
     void Update()
     {
-        bool is_over = Done || is_caught();
-        if (is_over && TrainingSession.Current != null)
+        if (Done || is_caught())
         {
-            end_training_game();
+            end_game();
             return;
         }
 
@@ -96,9 +94,15 @@ public class QLearning : MonoBehaviour {
         return !Done && Timer.instance.timelimit <= 0;
     }
 
-    void end_training_game()
+    void end_game()
     {
         enabled = false;
+        if (TrainingSession.Current != null)
+            end_training_game();
+    }
+
+    void end_training_game()
+    {
         policy.See(outcome_of_last_action());
         policy.EndGame();
         TrainingSession.Current.EndGame(new GameResult(Player.instance.get_player_gold_value(), Done,
@@ -130,7 +134,7 @@ public class QLearning : MonoBehaviour {
             Grid.instance.final_path = Astar.instance.pathfinder(agent.transform.position, target.position);
             move.instance.autoMove(Grid.instance.final_path);
 
-            if (Vector3.Distance(agent.transform.position, target.position) <= 1)
+            if (Vector3.Distance(agent.transform.position, target.position) <= Player.REACH)
             {
                 busy = false; 
             }
@@ -164,7 +168,7 @@ public class QLearning : MonoBehaviour {
             Grid.instance.final_path = Astar.instance.pathfinder(agent.transform.position, target.position);
             move.instance.autoMove(Grid.instance.final_path);
 
-            if (Vector3.Distance(agent.transform.position, target.position) <= 1)
+            if (Vector3.Distance(agent.transform.position, target.position) <= Player.REACH)
             { 
                 Player.instance.drop_treasure_at_exit();
                 Done = true; 

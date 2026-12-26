@@ -9,6 +9,7 @@ public class Player : MonoBehaviour {
 	
     public static Player instance;
 	public const string AGENT_TYPE_KEY = "agent_type"; // the saved choice from the menu
+	public const float REACH = 1; // how close the thief must be to use a chest or the exit
 	const float RUNNING_SPEED = 4;
 	const float EXIT_MARGIN = 1.5f; // seconds to spare for reaching the exit
 	const float RISKY_TIME_LEFT = 0.2f; // share of the time limit
@@ -366,7 +367,7 @@ public class Player : MonoBehaviour {
         List<int> moves = new List<int>();
         if (Astar.instance.target != null)
             moves.Add(QLearning.GO_TO_TARGET);
-        if (distance_to(exit_target) > 1)
+        if (distance_to(exit_target) > REACH)
             moves.Add(QLearning.GO_TO_EXIT);
         if (is_at_open_chest())
             moves.Add(QLearning.PICK_UP_ITEM);
@@ -411,13 +412,13 @@ public class Player : MonoBehaviour {
     bool is_at_open_chest()
     {
         return current_treasure != null
-            && distance_to(current_treasure.transform.position) <= 1
+            && distance_to(current_treasure.transform.position) <= REACH
             && current_treasure.GetComponent<Treasure>().has_gold();
     }
 
     bool is_at_exit_with_loot()
     {
-        return distance_to(exit_target) <= 1 && gold_weight > 0;
+        return distance_to(exit_target) <= REACH && gold_weight > 0;
     }
 
     bool is_time_running_out()

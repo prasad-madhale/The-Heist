@@ -7,7 +7,6 @@ using UnityEngine.AI;
 
 public class Astar : MonoBehaviour {
 
-    const float TARGET_RADIUS = 1f;
     public static Astar instance;
     public Transform start;
     public Transform target;
@@ -62,7 +61,7 @@ public class Astar : MonoBehaviour {
 
         if (target != null)
         {
-            if (Vector3.Distance(target.position, start.position) <= TARGET_RADIUS)
+            if (Vector3.Distance(target.position, start.position) <= Player.REACH)
             {
                 toberemoved = target.gameObject;
 
