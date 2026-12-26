@@ -48,12 +48,12 @@ UNITY=/Applications/Unity/Hub/Editor/6000.7.1f1/Unity.app/Contents/MacOS/Unity
 |---|---|---|---|---|
 | Tactical | Decision tree | Plans every move, needs no training | 100 | 210 |
 | Smart | Q-learning | Plans ahead, swaps its loot for better loot when the bag is full | 100 | 210 |
-| Naive | Q-learning | Only cares about the next reward, never swaps | 65 | 210, out of time |
-| Safe | SARSA | Hates cameras, returns to the van at 65% full | 90 | 210 |
+| Naive | Q-learning | Only cares about the next reward, never swaps | 50 | 60 |
+| Safe | SARSA | Hates cameras, returns to the van at 65% full | 100 | 210 |
 
-Naive runs out of time on the hard level because it can't see trouble coming: it goes for one more chest instead of heading home. Getting close to a camera costs 5 seconds, once per camera.
+All four escape in time on both levels. Naive brings home the least because it can't see trouble coming. Longer training made it worse on the hard level: it learned to grab 210 gold but not to leave in time. Getting close to a camera costs 5 seconds, once per camera.
 
-The four agents on the easy level, sped up. The Smart and Safe clips are from before their latest training, so they play better now than shown.
+The four agents on the easy level, sped up. The Smart, Naive and Safe clips were recorded before their latest training, so they may not match the table.
 
 | Tactical | Smart |
 |---|---|
@@ -66,9 +66,8 @@ The four agents on the easy level, sped up. The Smart and Safe clips are from be
 At each decision the agent turns the game into one of 512 states (nine yes/no questions) and picks one of six moves.
 
 - **State:** Is the bag full? Is the exit closer than the target? Is there too little time to rob the target and still get out? Is it time to flee? Is the target guarded? Am I at an open chest? Am I at the exit with loot? Is 80% of the time gone? Are all chests visited?
-- **Moves:** go to target, go to exit, pick up treasure, drop treasure at the exit, skip target, flee.
-
-- **Rewards:** Smart and Safe are only paid for results: +1 for every 10 gold, -20 for not getting out in time, and a penalty for each camera (-2 for Smart, -10 for Safe). They work out for themselves which moves lead there. Naive doesn't look ahead, so a teacher rewards it for each sensible move instead.
+- **Moves:** go to target, go to exit, pick up treasure, drop treasure at the exit, skip target, flee. Only the ones that are possible right now are offered.
+- **Rewards:** Smart and Safe are only paid for results: +1 for every 10 gold, -20 for not getting out in time, -0.1 for every move, and a penalty for each camera (-2 for Smart, -10 for Safe). They work out for themselves which moves lead there. Naive doesn't look ahead, so a teacher rewards it for each sensible move instead.
 
 Learned values are stored as plain text in `models/`, one line per state and move.
 
@@ -85,21 +84,21 @@ The editor's Scene view shows the plain level the agents navigate; the finished 
 
 ### Q-learning or SARSA?
 
-Q-learning assumes it will always play its best move next. SARSA counts on what it really does next, random experiments included. To compare only that difference, both learned with the Smart agent's rewards and rules, five times each, with different luck:
+Q-learning assumes it will always play its best move next. SARSA counts on what it really does next, random experiments included. To compare only that difference, both learned with the Smart agent's rewards and rules, eight times each, with different luck:
 
 ![Learning curves of Q-learning and SARSA on both levels](GIFS/LearningCurves.svg)
 
-The result is a tie. Both usually find a good robbery within 60 to 100 games. From game 60 on, Q-learning escaped the hard level in 29 of 50 tests and SARSA in 31 of 50. Neither settles down completely, because the agents never stop learning and one move in twenty stays random. The results of every test are in `training_info/`.
+Q-learning did better here. From game 100 on, it escaped in all 128 tests and took home 149 gold on average. SARSA escaped in 115 of 128 and took home 133. Both can find the same best robberies, but SARSA gets there later and slips back more often, probably because it learns from its own random experiments too. Eight runs on two levels is a small sample, so don't read it as a general rule. The results of every test are in `training_info/`.
 
 ## Train an agent
 
 Choose **Heist > Train > Smart**, **Naive** or **Safe**. The agent starts from nothing and plays 240 games as fast as your computer allows, switching between the two levels. Play mode stops when it is done.
 
-Results depend on luck, so the included agents are the best of several runs. To do the same from a terminal, with the project closed in Unity:
+Results depend on luck, so each included agent is the best of several runs. To do the same from a terminal, with the project closed in Unity:
 
 ```bash
-# Smart (2), Naive (3) or Safe (4), five runs
-"$UNITY" -batchmode -projectPath "$PWD" -executeMethod HeistTraining.TrainFromCommandLine -agent 2 -runs 5 -logFile -
+# smart, naive or sarsa (the Safe agent), five runs
+"$UNITY" -batchmode -projectPath "$PWD" -executeMethod HeistTraining.TrainFromCommandLine -recipe smart -runs 5 -logFile -
 ```
 
 Training overwrites that agent's files in `models/` and `training_info/` (its test results along the way), so commit or copy the old ones first. How each agent learns is set in `Assets/Scripts/Learning/Recipe.cs`. The tests expect the scores of the included models, so update `AgentPlaythroughTests.cs` after training.

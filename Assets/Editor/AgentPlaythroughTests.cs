@@ -21,8 +21,8 @@ public class AgentPlaythroughTests
         {
             case QLearning.TACTICAL_AGENT: return easy ? (100, true) : (210, true);
             case QLearning.SMART_AGENT: return easy ? (100, true) : (210, true);
-            case QLearning.NAIVE_AGENT: return easy ? (65, true) : (210, false);
-            case QLearning.SARSA_AGENT: return easy ? (90, true) : (210, true);
+            case QLearning.NAIVE_AGENT: return easy ? (50, true) : (60, true);
+            case QLearning.SARSA_AGENT: return easy ? (100, true) : (210, true);
             default: throw new System.ArgumentException("no agent " + agent);
         }
     }
