@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -7,7 +7,6 @@ using UnityEngine.AI;
 
 public class Astar : MonoBehaviour {
 
-    const float TARGET_RADIUS = 1f;
     public static Astar instance;
     public Transform start;
     public Transform target;
@@ -62,7 +61,7 @@ public class Astar : MonoBehaviour {
 
         if (target != null)
         {
-            if (Vector3.Distance(target.position, start.position) <= TARGET_RADIUS)
+            if (Vector3.Distance(target.position, start.position) <= Player.REACH)
             {
                 toberemoved = target.gameObject;
 
@@ -82,7 +81,7 @@ public class Astar : MonoBehaviour {
     {
 		GameObject toberemoved = Player.instance.get_current_treasure();
 
-		if ((toberemoved == null) || (Vector3.Distance(Player.instance.transform.position, toberemoved.transform.position) > 1)) {
+		if ((toberemoved == null) || (Vector3.Distance(Player.instance.transform.position, toberemoved.transform.position) > Player.REACH)) {
 			QLearning.instance.busy = false;
 			return;
 		}
@@ -152,7 +151,7 @@ public class Astar : MonoBehaviour {
         startnode.hscore = distance(startnode, targetnode);
         startnode.gscore = 0;
 
-        List<Node> closed_set = new List<Node>();
+        HashSet<Node> closed_set = new HashSet<Node>();
         open_set.Add(startnode);
 
         while (open_set.Count() != 0)
@@ -178,20 +177,34 @@ public class Astar : MonoBehaviour {
 
                 float newPathCost = currentnode.gscore + distance(currentnode, n);
 
-                if (!open_set.Contains(n) || newPathCost < currentnode.gscore)
+                if (!open_set.Contains(n) || newPathCost < n.gscore)
                 {
                     n.gscore = newPathCost;
                     n.hscore = distance(n, targetnode);
                     n.parent = currentnode;
 
-					if (!open_set.Contains (n)) 
-					{
+					if (open_set.Contains (n))
+						open_set.MoveUp (n);
+					else
 						open_set.Add (n);
-					}
                 }
             }
         }
 		return null;
+    }
+
+    public float walking_distance(Vector3 from, Vector3 to)
+    {
+        List<Node> path = pathfinder(from, to);
+        if (path == null)
+            return float.PositiveInfinity;
+        float walked = 0;
+        foreach (Node node in path)
+        {
+            walked += Vector3.Distance(from, node.position);
+            from = node.position;
+        }
+        return walked;
     }
 
     float distance(Node node1, Node node2)

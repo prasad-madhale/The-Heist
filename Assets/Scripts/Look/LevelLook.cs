@@ -29,7 +29,7 @@ public class LevelLook : MonoBehaviour
         if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
             return;
         Player player = FindAnyObjectByType<Player>();
-        if (player != null && !player.training)
+        if (player != null && TrainingSession.Current == null)
             new GameObject("Level look").AddComponent<LevelLook>().Dress(player);
     }
 

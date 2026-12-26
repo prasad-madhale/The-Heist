@@ -28,7 +28,7 @@ public static class HeistBuild
     }
 }
 
-// Packs the trained models into every build, where QLearning.cs reads them.
+// Packs the trained models into every build, where GameFiles.cs looks for them.
 class PackTrainedModels : BuildPlayerProcessor
 {
     public override void PrepareForBuild(BuildPlayerContext context)
