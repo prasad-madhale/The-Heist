@@ -46,7 +46,7 @@ public class Player : MonoBehaviour {
         // Has to be in Awake: QLearning.Start picks the model file from agent_type, and Unity
         // does not guarantee which Start runs first.
         agent_type = TrainingSession.Current != null
-            ? TrainingSession.Current.agentType
+            ? TrainingSession.Current.AgentType
             : PlayerPrefs.GetInt(AGENT_TYPE_KEY, QLearning.TACTICAL_AGENT);
     }
 		
@@ -357,6 +357,25 @@ public class Player : MonoBehaviour {
         if (visited_all_chests())
             situation |= Situation.AllChestsVisited;
         return situation;
+    }
+
+    // Only moves that get something done. Doing nothing would look cheap to a learning agent, and
+    // it could end up waiting for the time to run out.
+    public List<int> get_possible_moves()
+    {
+        List<int> moves = new List<int>();
+        if (Astar.instance.target != null)
+            moves.Add(QLearning.GO_TO_TARGET);
+        if (distance_to(exit_target) > 1)
+            moves.Add(QLearning.GO_TO_EXIT);
+        if (is_at_open_chest())
+            moves.Add(QLearning.PICK_UP_ITEM);
+        if (is_at_exit_with_loot())
+            moves.Add(QLearning.DROP_TREASURE);
+        if (Astar.instance.target != null)
+            moves.Add(QLearning.SKIP_TARGET);
+        moves.Add(QLearning.FLEE);
+        return moves;
     }
 
     // the Safe agent doesn't like to carry much

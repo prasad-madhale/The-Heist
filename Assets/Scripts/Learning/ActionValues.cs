@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -6,7 +7,7 @@ using System.Linq;
 public class ActionValues
 {
     const int Situations = 512;
-    public const int Moves = 6;
+    const int Moves = 6;
 
     readonly double[,] values = new double[Situations, Moves];
 
@@ -16,10 +17,10 @@ public class ActionValues
         set => values[(int)situation, move] = value;
     }
 
-    public int BestMove(Situation situation)
+    public int BestMove(Situation situation, IReadOnlyList<int> possibleMoves)
     {
-        int best = 0;
-        for (int move = 1; move < Moves; move++)
+        int best = possibleMoves[0];
+        foreach (int move in possibleMoves)
             if (this[situation, move] > this[situation, best])
                 best = move;
         return best;

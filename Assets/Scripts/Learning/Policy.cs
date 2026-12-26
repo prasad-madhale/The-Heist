@@ -1,7 +1,9 @@
+using System.Collections.Generic;
+
 // Decides what the thief does next. Moves are the action numbers in QLearning.
 public abstract class Policy
 {
-    public abstract int Choose(Situation now);
+    public abstract int Choose(Situation now, IReadOnlyList<int> possibleMoves);
 
     // Only a policy that is still learning cares how its moves turned out.
     public virtual void See(MoveOutcome outcome) { }
@@ -10,7 +12,7 @@ public abstract class Policy
 
 public class DecisionTree : Policy
 {
-    public override int Choose(Situation now)
+    public override int Choose(Situation now, IReadOnlyList<int> possibleMoves)
     {
         if (now.HasFlag(Situation.MustFlee) || now.HasFlag(Situation.AllChestsVisited))
             return QLearning.FLEE;
@@ -35,13 +37,8 @@ public class TrainedPolicy : Policy
         this.values = values;
     }
 
-    public override int Choose(Situation now)
+    public override int Choose(Situation now, IReadOnlyList<int> possibleMoves)
     {
-        int move = values.BestMove(now);
-
-        // A model that rarely met this situation in training may still want a chest when all are
-        // gone. The thief would then stand still until the time is up.
-        bool needsChest = move == QLearning.GO_TO_TARGET || move == QLearning.SKIP_TARGET;
-        return needsChest && now.HasFlag(Situation.AllChestsVisited) ? QLearning.FLEE : move;
+        return values.BestMove(now, possibleMoves);
     }
 }

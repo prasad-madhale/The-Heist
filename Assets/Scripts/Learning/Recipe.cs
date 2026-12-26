@@ -16,27 +16,30 @@ public class Recipe
     const double SafeCameraHit = -10;
 
     public readonly string Name;
+    public readonly int AgentType; // whose rules the thief plays by
     readonly Func<Random, Learner> createLearner;
 
-    Recipe(string name, Func<Random, Learner> createLearner)
+    Recipe(string name, int agentType, Func<Random, Learner> createLearner)
     {
         Name = name;
+        AgentType = agentType;
         this.createLearner = createLearner;
     }
 
-    public static readonly Recipe Smart = new Recipe("smart",
+    public static readonly Recipe Smart = new Recipe("smart", QLearning.SMART_AGENT,
         random => new QLearner(new LearningSettings(), new ResultReward(SmartCameraHit), random));
 
-    public static readonly Recipe Naive = new Recipe("naive",
+    public static readonly Recipe Naive = new Recipe("naive", QLearning.NAIVE_AGENT,
         random => new QLearner(new LearningSettings { Discount = 0 }, new HintReward(), random));
 
-    public static readonly Recipe Safe = new Recipe("sarsa",
+    public static readonly Recipe Safe = new Recipe("sarsa", QLearning.SARSA_AGENT,
         random => new SarsaLearner(new LearningSettings(), new ResultReward(SafeCameraHit), random));
 
     // The Smart agent in every way but the algorithm, to compare SARSA with Q-learning
-    public static readonly Recipe SmartWithSarsa = new Recipe("smart_with_sarsa",
+    public static readonly Recipe SmartWithSarsa = new Recipe("smart_with_sarsa", QLearning.SMART_AGENT,
         random => new SarsaLearner(new LearningSettings(), new ResultReward(SmartCameraHit), random));
 
+    static readonly Recipe[] Agents = { Smart, Naive, Safe };
     static readonly Recipe[] All = { Smart, Naive, Safe, SmartWithSarsa };
 
     public static Recipe Named(string name)
@@ -46,13 +49,8 @@ public class Recipe
 
     public static Recipe Of(int agentType)
     {
-        switch (agentType)
-        {
-            case QLearning.SMART_AGENT: return Smart;
-            case QLearning.NAIVE_AGENT: return Naive;
-            case QLearning.SARSA_AGENT: return Safe;
-            default: throw new ArgumentException("agent " + agentType + " does not learn");
-        }
+        return Array.Find(Agents, recipe => recipe.AgentType == agentType)
+            ?? throw new ArgumentException("agent " + agentType + " does not learn");
     }
 
     public Learner CreateLearner(int seed)

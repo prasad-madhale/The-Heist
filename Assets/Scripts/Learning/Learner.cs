@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 // Learns from the moves it really made: each value moves towards the reward of that move plus the
 // discounted value of the situation it led to. The two algorithms differ only in that last value.
@@ -25,12 +26,14 @@ public abstract class Learner : Policy
         exploration = settings.FirstExploration;
     }
 
-    protected abstract double ValueOfNext(Situation next, int nextMove);
+    protected abstract double ValueOfNext(Situation next, IReadOnlyList<int> possibleMoves, int nextMove);
 
-    public override int Choose(Situation now)
+    public override int Choose(Situation now, IReadOnlyList<int> possibleMoves)
     {
-        int move = random.NextDouble() < exploration ? random.Next(ActionValues.Moves) : Values.BestMove(now);
-        LearnLastMove(settings.Discount * ValueOfNext(now, move));
+        int move = random.NextDouble() < exploration
+            ? possibleMoves[random.Next(possibleMoves.Count)]
+            : Values.BestMove(now, possibleMoves);
+        LearnLastMove(settings.Discount * ValueOfNext(now, possibleMoves, move));
         hasLastMove = true;
         lastSituation = now;
         lastMove = move;
@@ -63,9 +66,9 @@ public class QLearner : Learner
 {
     public QLearner(LearningSettings settings, IReward reward, Random random) : base(settings, reward, random) { }
 
-    protected override double ValueOfNext(Situation next, int nextMove)
+    protected override double ValueOfNext(Situation next, IReadOnlyList<int> possibleMoves, int nextMove)
     {
-        return Values[next, Values.BestMove(next)];
+        return Values[next, Values.BestMove(next, possibleMoves)];
     }
 }
 
@@ -74,7 +77,7 @@ public class SarsaLearner : Learner
 {
     public SarsaLearner(LearningSettings settings, IReward reward, Random random) : base(settings, reward, random) { }
 
-    protected override double ValueOfNext(Situation next, int nextMove)
+    protected override double ValueOfNext(Situation next, IReadOnlyList<int> possibleMoves, int nextMove)
     {
         return Values[next, nextMove];
     }

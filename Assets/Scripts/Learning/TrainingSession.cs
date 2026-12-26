@@ -4,7 +4,7 @@ using System.IO;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// Trains one agent from nothing, several times with different luck, and keeps the best model.
+// Trains one agent from nothing, as often as planned, and keeps the best model it ever had.
 // It plays every game in a freshly loaded level, changing levels each time. Every few games the
 // agent plays each level once without random moves, which is what the log records.
 public class TrainingSession : MonoBehaviour
@@ -17,17 +17,12 @@ public class TrainingSession : MonoBehaviour
     // learns what to do when time is short.
     const float ShortestGame = 0.3f;
 
-    public int agentType = QLearning.SMART_AGENT;
-    public string recipeName = ""; // empty for the agent's own recipe
-    public int firstSeed = 1;
-    public int runs = 1;
-    public int gamesPerRun = 240;
-
     public static TrainingSession Current { get; private set; } // null when nobody is training
     public Policy CurrentPolicy { get; private set; }
+    public int AgentType => plan.Recipe.AgentType;
     public event Action Finished;
 
-    Recipe recipe;
+    TrainingPlan plan;
     Learner learner;
     System.Random random;
     int run;
@@ -36,9 +31,16 @@ public class TrainingSession : MonoBehaviour
     int testGold;
     int bestGold = -1;
 
-    int Seed => firstSeed + run;
+    int Seed => plan.FirstSeed + run;
     bool IsTesting => testsLeft > 0;
-    string LogPath => GameFiles.InProject("training_info/" + recipe.Name + "_training_info.csv");
+    string LogPath => GameFiles.InProject("training_info/" + plan.Recipe.Name + "_training_info.csv");
+
+    public static TrainingSession Begin(TrainingPlan plan)
+    {
+        TrainingSession session = new GameObject("Training").AddComponent<TrainingSession>();
+        session.plan = plan;
+        return session;
+    }
 
     void Awake()
     {
@@ -57,7 +59,6 @@ public class TrainingSession : MonoBehaviour
     void Start()
     {
         Time.captureDeltaTime = SecondsPerFrame;
-        recipe = recipeName == "" ? Recipe.Of(agentType) : Recipe.Named(recipeName);
         Directory.CreateDirectory(Path.GetDirectoryName(LogPath));
         File.WriteAllText(LogPath, "seed,games,level,gold,escaped,seconds_left,camera_hits\n");
         StartRun();
@@ -66,7 +67,7 @@ public class TrainingSession : MonoBehaviour
     void StartRun()
     {
         games = 0;
-        learner = recipe.CreateLearner(Seed);
+        learner = plan.Recipe.CreateLearner(Seed);
         random = new System.Random(Seed);
         StartTrainingGame();
     }
@@ -126,8 +127,12 @@ public class TrainingSession : MonoBehaviour
         testGold += result.Escaped ? result.Gold : 0; // gold only counts for a thief that got away
         testsLeft--;
         if (IsTesting)
+        {
             StartTest();
-        else if (games < gamesPerRun)
+            return;
+        }
+        KeepModelIfBest();
+        if (games < plan.GamesPerRun)
             StartTrainingGame();
         else
             EndRun();
@@ -141,9 +146,8 @@ public class TrainingSession : MonoBehaviour
 
     void EndRun()
     {
-        KeepModelIfBest();
         run++;
-        if (run < runs)
+        if (run < plan.Runs)
             StartRun();
         else
             Finished?.Invoke();
@@ -154,6 +158,6 @@ public class TrainingSession : MonoBehaviour
         if (testGold <= bestGold)
             return;
         bestGold = testGold;
-        learner.Values.Save(GameFiles.Model(recipe));
+        learner.Values.Save(GameFiles.Model(plan.Recipe));
     }
 }

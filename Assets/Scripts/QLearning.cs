@@ -78,7 +78,7 @@ public class QLearning : MonoBehaviour {
     {
         target = Astar.instance.targetSelector();
         policy.See(outcome_of_last_action());
-        return policy.Choose(Player.instance.get_situation());
+        return policy.Choose(Player.instance.get_situation(), Player.instance.get_possible_moves());
     }
 
     MoveOutcome outcome_of_last_action()

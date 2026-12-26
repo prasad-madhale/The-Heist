@@ -5,8 +5,11 @@ using Random = System.Random;
 public class LearningTests
 {
     const int GoodMove = 0;
+    const int BadMove = 1;
     const double Prize = 10;
     const double Discount = 0.5;
+
+    static readonly int[] PossibleMoves = { GoodMove, BadMove };
 
     // Two moves a game: any move leads from Start to Goal, where only the good move pays.
     const Situation Start = Situation.None;
@@ -34,9 +37,9 @@ public class LearningTests
     {
         for (int game = 0; game < 2000; game++)
         {
-            learner.Choose(Start);
+            learner.Choose(Start, PossibleMoves);
             learner.See(new MoveOutcome());
-            learner.Choose(Goal);
+            learner.Choose(Goal, PossibleMoves);
             learner.See(new MoveOutcome());
             learner.EndGame();
         }
@@ -54,7 +57,7 @@ public class LearningTests
     public void SarsaExpectsItsOwnRandomMovesNext()
     {
         double value = LearnedValueOfStart(new SarsaLearner(AlwaysExploring, new GoodMoveReward(), new Random(1)));
-        double averagePay = Prize * (1 - 5) / 6; // one good move, five bad ones
+        double averagePay = 0; // good and bad moves cancel out
         Assert.AreEqual(Discount * averagePay, value, 1.5);
     }
 
@@ -68,10 +71,19 @@ public class LearningTests
     }
 
     [Test]
-    public void UntrainedThiefStillLeavesWhenAllChestsAreVisited()
+    public void TrainedThiefNeverPicksAnImpossibleMove()
     {
-        Policy policy = new TrainedPolicy(new ActionValues());
-        Assert.AreEqual(QLearning.FLEE, policy.Choose(Situation.AllChestsVisited));
+        ActionValues values = new ActionValues();
+        values[Situation.MustFlee, QLearning.DROP_TREASURE] = Prize;
+        int move = new TrainedPolicy(values).Choose(Situation.MustFlee, new[] { QLearning.FLEE });
+        Assert.AreEqual(QLearning.FLEE, move);
+    }
+
+    [Test]
+    public void HintRewardPaysForPickingUpLoot()
+    {
+        double hint = new HintReward().Of(Situation.AtOpenChest, QLearning.PICK_UP_ITEM, new MoveOutcome());
+        Assert.Greater(hint, 0);
     }
 
     [Test]

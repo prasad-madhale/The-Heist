@@ -4,33 +4,29 @@ using UnityEngine;
 
 // Trains agents from the "Heist" menu, or from the command line with
 // -executeMethod HeistTraining.TrainFromCommandLine and these options:
-//   -agent 2         2 is Smart, 3 is Naive, 4 is Safe
-//   -recipe smart    how it learns (see Recipe.cs), by default the agent's own way
+//   -recipe smart    smart, naive, sarsa (the Safe agent) or smart_with_sarsa, see Recipe.cs
 //   -seed 1 -runs 5  trains 5 times, with seeds 1 to 5
 //   -games 240       games per run
 public static class HeistTraining
 {
-    static Action<TrainingSession> setup;
+    static TrainingPlan plan;
 
     [MenuItem("Heist/Train/Smart")]
-    static void TrainSmart() => Train(session => session.agentType = QLearning.SMART_AGENT);
+    static void TrainSmart() => Train(new TrainingPlan { Recipe = Recipe.Smart });
 
     [MenuItem("Heist/Train/Naive")]
-    static void TrainNaive() => Train(session => session.agentType = QLearning.NAIVE_AGENT);
+    static void TrainNaive() => Train(new TrainingPlan { Recipe = Recipe.Naive });
 
     [MenuItem("Heist/Train/Safe")]
-    static void TrainSafe() => Train(session => session.agentType = QLearning.SARSA_AGENT);
+    static void TrainSafe() => Train(new TrainingPlan { Recipe = Recipe.Safe });
 
     public static void TrainFromCommandLine()
     {
-        Train(session =>
-        {
-            session.agentType = Option("-agent", session.agentType);
-            session.recipeName = Option("-recipe", session.recipeName);
-            session.firstSeed = Option("-seed", session.firstSeed);
-            session.runs = Option("-runs", session.runs);
-            session.gamesPerRun = Option("-games", session.gamesPerRun);
-        });
+        TrainingPlan plan = new TrainingPlan { Recipe = Recipe.Named(Option("-recipe", Recipe.Smart.Name)) };
+        plan.FirstSeed = Option("-seed", plan.FirstSeed);
+        plan.Runs = Option("-runs", plan.Runs);
+        plan.GamesPerRun = Option("-games", plan.GamesPerRun);
+        Train(plan);
     }
 
     static T Option<T>(string name, T fallback)
@@ -42,9 +38,14 @@ public static class HeistTraining
 
     // The session is made once the game runs, so it never ends up in a saved scene. This relies on
     // Unity not reloading scripts when play mode starts, which is its default.
-    static void Train(Action<TrainingSession> sessionSetup)
+    static void Train(TrainingPlan newPlan)
     {
-        setup = sessionSetup;
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            Debug.LogWarning("Stop the game before you train an agent.");
+            return;
+        }
+        plan = newPlan;
         EditorApplication.playModeStateChanged += StartSession;
         EditorApplication.EnterPlaymode();
     }
@@ -54,9 +55,7 @@ public static class HeistTraining
         if (change != PlayModeStateChange.EnteredPlayMode)
             return;
         EditorApplication.playModeStateChanged -= StartSession;
-        TrainingSession session = new GameObject("Training").AddComponent<TrainingSession>();
-        setup(session);
-        session.Finished += StopPlaying;
+        TrainingSession.Begin(plan).Finished += StopPlaying;
     }
 
     static void StopPlaying()

@@ -20,7 +20,7 @@ void Start()
 
     void Update () {
 
-        if(Input.GetKey(KeyCode.Escape))
+        if (Input.GetKey(KeyCode.Escape) && TrainingSession.Current == null)
         {
             SceneManager.LoadScene("ChooseLevel");
         }
