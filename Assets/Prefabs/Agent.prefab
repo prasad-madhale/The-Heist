@@ -2379,7 +2379,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   CAPACITY: 20
   agent_type: 1
-  training: 1
   flee: 0
   gold_value: 10
   next_treasure: {fileID: 0}

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -9,12 +9,16 @@ public class Player : MonoBehaviour {
 	
     public static Player instance;
 	public const string AGENT_TYPE_KEY = "agent_type"; // the saved choice from the menu
+	public const float REACH = 1; // how close the thief must be to use a chest or the exit
+	const float RUNNING_SPEED = 4;
+	const float EXIT_MARGIN = 1.5f; // seconds to spare for reaching the exit
+	const float RISKY_TIME_LEFT = 0.2f; // share of the time limit
+	const int SAFE_PERCENT_FULL = 65;
+
 	public int CAPACITY = 21;
 	public int agent_type;
 
-	public bool training = true;
 	public bool flee = false;
-	public bool detected = false;
 
 	public int gold_value = 10;
 	private int gold_weight = 10;
@@ -42,8 +46,9 @@ public class Player : MonoBehaviour {
         instance = this;
         // Has to be in Awake: QLearning.Start picks the model file from agent_type, and Unity
         // does not guarantee which Start runs first.
-        if(!training)
-            agent_type = PlayerPrefs.GetInt(AGENT_TYPE_KEY, QLearning.TACTICAL_AGENT);
+        agent_type = TrainingSession.Current != null
+            ? TrainingSession.Current.AgentType
+            : PlayerPrefs.GetInt(AGENT_TYPE_KEY, QLearning.TACTICAL_AGENT);
     }
 		
     void Start() 
@@ -64,7 +69,6 @@ public class Player : MonoBehaviour {
 	public void player_reset()
 	{
 		flee = false;
-		detected = false;
 		gold_weight = 0;
 		gold_value = 0;
 		gold_weight_at_exit = 0;
@@ -89,7 +93,7 @@ public class Player : MonoBehaviour {
 		if(speed > 0) 
 		{
 			time_to_exit = Vector3.Distance(agent.transform.position, exit_target)/speed;
-			time_to_exit += (float)1.5;
+			time_to_exit += EXIT_MARGIN;
 		} 
 		else 
 		{
@@ -152,7 +156,7 @@ public class Player : MonoBehaviour {
 	{
 		anim.SetInteger("moving", 1);
 		loot_time = 0;
-		agent.speed = 4;
+		agent.speed = RUNNING_SPEED;
 	}
 
 	public void flee_player() {
@@ -201,7 +205,7 @@ public class Player : MonoBehaviour {
 
     public void drop_treasure_at_exit()
     {
-		if (Vector3.Distance (transform.position, exit_target) <= 1) {
+		if (Vector3.Distance (transform.position, exit_target) <= REACH) {
 			gold_weight_at_exit += gold_weight;
 			gold_weight = 0;
 			player_loot.Clear ();
@@ -227,11 +231,6 @@ public class Player : MonoBehaviour {
 		return false;
 	}
 
-	public bool is_learning()
-	{
-		return training;
-	}
-
 	
 	public int percent_full()
 	{
@@ -245,7 +244,7 @@ public class Player : MonoBehaviour {
 
 	private void destroyCoin()
 	{
-		if ((!training) && (current_treasure != null)) {
+		if (current_treasure != null) {
 			GameObject coin = current_treasure.transform.GetChild (0).gameObject;
 			Destroy (coin);
 		}
@@ -256,7 +255,7 @@ public class Player : MonoBehaviour {
 
 	public void add_loot(Loot treasure_loot)
 	{
-		if (Vector3.Distance (transform.position, current_treasure.transform.position) <= 1) 
+		if (Vector3.Distance (transform.position, current_treasure.transform.position) <= REACH) 
 		{
 			gold_weight += treasure_loot.loot_weight;
 			gold_value += treasure_loot.loot_value;
@@ -269,7 +268,7 @@ public class Player : MonoBehaviour {
 		if (current_treasure != null) {
 			Loot treasure_loot = current_treasure.GetComponent<Treasure>().get_treasure_loot(); 
 			if (is_accepting_loot (treasure_loot.loot_weight)) { 
-				if ((current_treasure != null) && (Vector3.Distance(transform.position, current_treasure.transform.position) <= 1)) {
+				if ((current_treasure != null) && (Vector3.Distance(transform.position, current_treasure.transform.position) <= REACH)) {
 					current_loot = treasure_loot;
 					return true;
 				}
@@ -289,7 +288,7 @@ public class Player : MonoBehaviour {
             Loot treasure_loot = current_treasure.GetComponent<Treasure>().get_treasure_loot();
 
 			if (is_accepting_loot (treasure_loot.loot_weight)) { 
-				if ((current_treasure != null) && (Vector3.Distance(transform.position, current_treasure.transform.position) <= 1)) {
+				if ((current_treasure != null) && (Vector3.Distance(transform.position, current_treasure.transform.position) <= REACH)) {
 					current_loot = treasure_loot;
 					return true;
 				}
@@ -311,7 +310,7 @@ public class Player : MonoBehaviour {
             }
             if (found_exchange)
             {
-                if (current_treasure != null && Vector3.Distance(transform.position, current_treasure.transform.position) <= 1) {
+                if (current_treasure != null && Vector3.Distance(transform.position, current_treasure.transform.position) <= REACH) {
 					current_loot = treasure_loot;
 					player_loot.Remove (it_loot);
 					gold_weight -= it_loot.loot_weight;
@@ -337,390 +336,105 @@ public class Player : MonoBehaviour {
 
 
 
-    // returns 1 if full
-    // else 0
-    public int weight_state() {
-        if (agent_type == QLearning.SARSA_AGENT)
-        {
-            if (percent_full() >= 65)
-            {
-                return 1;
-            }
-        }
-        else
-        {
-            if (is_full())
-            {
-                return 1;
-            }
-        }
-        return 0;
-	}
-
-
-    // returns 1 if distance to exit is greater than distance to the target
-    // else return 0
-    public int dist_to_trgt_state()
+    public Situation get_situation()
     {
-        if (current_treasure != null)
-        {
-            float dist_to_trgt = Vector3.Distance(transform.position, current_treasure.transform.position);
-            float dist_to_exit = Vector3.Distance(transform.position, exit_target);
-
-            if (dist_to_trgt < dist_to_exit)
-                return 0;
-        }
-        return 1;
+        Situation situation = Situation.None;
+        if (wants_to_unload())
+            situation |= Situation.BagFull;
+        if (is_exit_closer_than_chest())
+            situation |= Situation.ExitIsCloser;
+        if (next_chest_takes_too_long())
+            situation |= Situation.ChestTakesTooLong;
+        if (flee)
+            situation |= Situation.MustFlee;
+        if (is_next_chest_guarded())
+            situation |= Situation.ChestIsGuarded;
+        if (is_at_open_chest())
+            situation |= Situation.AtOpenChest;
+        if (is_at_exit_with_loot())
+            situation |= Situation.AtExitWithLoot;
+        if (is_time_running_out())
+            situation |= Situation.TimeIsRunningOut;
+        if (visited_all_chests())
+            situation |= Situation.AllChestsVisited;
+        return situation;
     }
 
-
-    // if the time to target is lesser than the timer return 0
-    // else return 1
-    public int time_state()
+    // Only moves that get something done. Doing nothing would look cheap to a learning agent, and
+    // it could end up waiting for the time to run out.
+    public List<int> get_possible_moves()
     {
-        float time_to_trgt;
-        float speed = agent.speed;
-        if (speed > 0 && current_treasure != null)
-        {
-            time_to_trgt = Vector3.Distance(transform.position, current_treasure.transform.position) / speed;
-            time_to_trgt += current_treasure.GetComponent<Treasure>().breaking_time;
-            time_to_trgt += Vector3.Distance(exit_target, current_treasure.transform.position) / speed;
-        }
-        else
-            return 1;
-
-        if (Timer.instance.timelimit > time_to_trgt)
-            return 0;
-        
-        return 1;
+        List<int> moves = new List<int>();
+        if (Astar.instance.target != null)
+            moves.Add(QLearning.GO_TO_TARGET);
+        if (distance_to(exit_target) > REACH)
+            moves.Add(QLearning.GO_TO_EXIT);
+        if (is_at_open_chest())
+            moves.Add(QLearning.PICK_UP_ITEM);
+        if (is_at_exit_with_loot())
+            moves.Add(QLearning.DROP_TREASURE);
+        if (Astar.instance.target != null)
+            moves.Add(QLearning.SKIP_TARGET);
+        moves.Add(QLearning.FLEE);
+        return moves;
     }
 
-    // if flee flag set return 1
-    // else return 0
-	public int flee_state() {
-		if (flee) {
-			return 1;
-		}
-		return 0;
-	}
-
-
-    // if the player is chasing a secured treasure then return 1
-    // else return 0
-    public int detection_state()
+    // the Safe agent doesn't like to carry much
+    bool wants_to_unload()
     {
-		if(detected){
-            return 1;
-        }
-        return 0;
+        return agent_type == QLearning.SARSA_AGENT ? percent_full() >= SAFE_PERCENT_FULL : is_full();
     }
 
-	public void set_detected()
-	{
-		if ((current_loot != null) && (current_treasure.GetComponent<Treasure> ().secured)) {
-			detected = true;
-		} else {
-			detected = false;
-		}
-	}
-
-
-    // returns 1 when near the current treasure
-    // else returns 0
-    public int at_open_treasure_state()
+    bool is_exit_closer_than_chest()
     {
-        if(current_treasure != null && Vector3.Distance(transform.position,current_treasure.transform.position) <= 1)
-        {
-            if(current_treasure.GetComponent<Treasure>().has_gold())
-                return 1;
-        }
-        return 0;
+        Transform chest = Astar.instance.target;
+        return chest == null || distance_to(exit_target) <= distance_to(chest.position);
     }
 
-    // returns 1 if at exit 
-    // else return 0
-    public int at_exit_state()
+    bool next_chest_takes_too_long()
     {
-		if (Vector3.Distance(transform.position, exit_target) <= 1)
-        {
-            if(gold_weight > 0)
-                return 1;
-        }
-        return 0;
+        Transform chest = Astar.instance.target;
+        if (chest == null)
+            return true;
+        Treasure treasure = chest.GetComponent<Treasure>();
+        float walk = Astar.instance.walking_distance(transform.position, chest.position)
+            + Astar.instance.walking_distance(chest.position, exit_target);
+        float needed = walk / RUNNING_SPEED + treasure.breaking_time + treasure.looting_time;
+        return needed + EXIT_MARGIN >= Timer.instance.timelimit;
     }
 
-    // returns 1 when the risk is greater than 80%   
-    // else return 0   
-    public int risk_state()
+    bool is_next_chest_guarded()
     {
-		int risk = (int)(100 * ((Timer.instance.resetTimer - Timer.instance.timelimit) / Timer.instance.resetTimer));
-		if (risk >= 80) 
-		{
-			return 1;
-		}
-        return 0;
+        Transform chest = Astar.instance.target;
+        return chest != null && chest.GetComponent<Treasure>().secured;
     }
 
-
-    public int visited_all_state()
+    bool is_at_open_chest()
     {
-		if ((Astar.instance.trgts.Count == 0) && (current_treasure == null)) {
-			return 1;
-		}
-        return 0;
+        return current_treasure != null
+            && distance_to(current_treasure.transform.position) <= REACH
+            && current_treasure.GetComponent<Treasure>().has_gold();
     }
 
-    public int get_state()
+    bool is_at_exit_with_loot()
     {
-        int state = 0;
-        int power = 0;
-
-        if (weight_state() == 1)
-            state += (int)Math.Pow(2, power);
-        power++;
-        if (dist_to_trgt_state() == 1)
-            state += (int)Math.Pow(2, power);
-        power++;
-        if (time_state() == 1)
-            state += (int)Math.Pow(2, power);
-        power++;
-        if (flee_state() == 1)
-            state += (int)Math.Pow(2, power);
-        power++;
-        if (detection_state() == 1)
-            state += (int)Math.Pow(2, power);
-        power++;
-        if (at_open_treasure_state() == 1)
-            state += (int)Math.Pow(2, power);
-        power++;
-        if (at_exit_state() == 1)
-            state += (int)Math.Pow(2, power);
-        power++;
-        if (risk_state() == 1)
-            state += (int)Math.Pow(2, power);
-        power++;
-        if (visited_all_state() == 1)
-            state += (int)Math.Pow(2, power);
-
-        return state;
+        return distance_to(exit_target) <= REACH && gold_weight > 0;
     }
 
-    public int get_next_state(int action)
+    bool is_time_running_out()
     {
-        // move = go to target
-        if (action == QLearning.GO_TO_TARGET)
-        {
-            return go_to_target_next_state();
-        }
-        if(action == QLearning.GO_TO_EXIT)
-        {
-            return go_to_exit_next_state();
-        }
-        if(action == QLearning.PICK_UP_ITEM)
-        {
-            return pick_up_next_state();
-        }
-        if(action == QLearning.DROP_TREASURE)
-        {
-            return drop_treasure_next_state();
-        }
-        if(action == QLearning.SKIP_TARGET)
-        {
-            return skip_trgt_next_state();
-        }
-
-        return get_state();
+        return Timer.instance.timelimit <= Timer.instance.resetTimer * RISKY_TIME_LEFT;
     }
 
-    public int go_to_target_next_state()
+    public bool visited_all_chests()
     {
-        int state = 0;
-        int power = 0;
-
-        // weight state set to 1
-        state += (int)Math.Pow(2, power);
-        power++;
-
-        // dist to target set to 0
-        power++;
-
-        // time to target set to 0
-        power++;
-
-
-        if (flee_state() == 1)
-            state += (int)Math.Pow(2, power);
-        power++;
-
-		if ((current_treasure != null) && (current_treasure.GetComponent<Treasure>().secured))
-            state += (int)Math.Pow(2, power);
-        power++;
-
-
-        // at_open_treasure set to 1
-        state += (int)Math.Pow(2, power);
-        power++;
-
-
-        // at_exit set to 0
-        power++;
-
-
-        if (risk_state() == 1)
-            state += (int)Math.Pow(2, power);
-        power++;
-        if (visited_all_state() == 1)
-            state += (int)Math.Pow(2, power);
-
-        return state;
+        return Astar.instance.trgts.Count == 0 && current_treasure == null;
     }
 
-    public int go_to_exit_next_state()
+    float distance_to(Vector3 place)
     {
-        int state = 0;
-        int power = 0;
-
-        if (weight_state() == 1)
-            state += (int)Math.Pow(2, power);
-        power++;
-
-        // returns 1 as the distance to exit is negligible
-        state += (int)Math.Pow(2, power);
-        power++;
-
-
-        if (time_state() == 1)
-            state += (int)Math.Pow(2, power);
-        power++;
-
-        // flee state set to 0 as at exit
-        power++;
-
-
-        if (detection_state() == 1)
-            state += (int)Math.Pow(2, power);
-        power++;
-
-        // set to 0 as not at treasure
-        power++;
-
-        // at exit state always 1
-        state += (int)Math.Pow(2, power);
-        power++;
-
-        // remains same
-        if (risk_state() == 1)
-            state += (int)Math.Pow(2, power);
-        power++;
-        if (visited_all_state() == 1)
-            state += (int)Math.Pow(2, power);
-
-        return state;
+        return Vector3.Distance(transform.position, place);
     }
-
-    public int drop_treasure_next_state()
-    {
-        int state = 0;
-        int power = 0;
-
-        power++;
-        if (dist_to_trgt_state() == 1)
-            state += (int)Math.Pow(2, power);
-        power++;
-        if (time_state() == 1)
-            state += (int)Math.Pow(2, power);
-        power++;
-        if (flee_state() == 1)
-            state += (int)Math.Pow(2, power);
-        power++;
-        if (detection_state() == 1)
-            state += (int)Math.Pow(2, power);
-        power++;
-        if (at_open_treasure_state() == 1)
-            state += (int)Math.Pow(2, power);
-        power++;
-        if (at_exit_state() == 1)
-            state += (int)Math.Pow(2, power);
-        power++;
-        if (risk_state() == 1)
-            state += (int)Math.Pow(2, power);
-        power++;
-        if (visited_all_state() == 1)
-            state += (int)Math.Pow(2, power);
-
-        return state;
-    }
-
-    public int pick_up_next_state()
-    {
-        int state = 0;
-        int power = 0;
-
-     
-        state += (int)Math.Pow(2, power);
-        power++;
-        if (dist_to_trgt_state() == 1)
-            state += (int)Math.Pow(2, power);
-        power++;
-        if (time_state() == 1)
-            state += (int)Math.Pow(2, power);
-        power++;
-        if (flee_state() == 1)
-            state += (int)Math.Pow(2, power);
-        power++;
-        if (detection_state() == 1)
-            state += (int)Math.Pow(2, power);
-        power++;
-        if (at_open_treasure_state() == 1)
-            state += (int)Math.Pow(2, power);
-        power++;
-        if (at_exit_state() == 1)
-            state += (int)Math.Pow(2, power);
-        power++;
-        if (risk_state() == 1)
-            state += (int)Math.Pow(2, power);
-        power++;
-        if (visited_all_state() == 1)
-            state += (int)Math.Pow(2, power);
-
-        return state;
-    }
-
-    public int skip_trgt_next_state()
-    {
-        int state = 0;
-        int power = 0;
-
-        if (weight_state() == 1)
-            state += (int)Math.Pow(2, power);
-        power++;
-        if (dist_to_trgt_state() == 1)
-            state += (int)Math.Pow(2, power);
-        power++;
-        if (time_state() == 1)
-            state += (int)Math.Pow(2, power);
-        power++;
-        if (flee_state() == 1)
-            state += (int)Math.Pow(2, power);
-        power++;
-        if (detection_state() == 1)
-            state += (int)Math.Pow(2, power);
-        power++;
-        if (at_open_treasure_state() == 1)
-            state += (int)Math.Pow(2, power);
-        power++;
-        if (at_exit_state() == 1)
-            state += (int)Math.Pow(2, power);
-        power++;
-        if (risk_state() == 1)
-            state += (int)Math.Pow(2, power);
-        power++;
-        if (visited_all_state() == 1)
-            state += (int)Math.Pow(2, power);
-
-        return state;
-    }
-
 
     // looting circle
     public void LootUI()

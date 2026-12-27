@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -34,9 +34,7 @@ public class Bullet : MonoBehaviour {
 
     void HitTarget()
     {
-        GameObject time = GameObject.Find("Timer");
-        Timer timer = time.GetComponent<Timer>();
-        timer.timelimit -= timePenalty;
+        Timer.instance.penalize(timePenalty);
         Destroy(gameObject);
     }
 }

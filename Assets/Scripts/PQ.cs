@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -20,12 +20,17 @@ public class PriorityQueue<Node> where Node : IComparable<Node> {
         public void Add(Node tobeadded)
         {
             seq.Add(tobeadded); // adds to the end of the list
-            Shiftup();
+            Shiftup(seq.Count - 1);
         }
 
-        void Shiftup()
+        // call this after an item in the queue became smaller
+        public void MoveUp(Node item)
         {
-            int child = seq.Count - 1;
+            Shiftup(seq.IndexOf(item));
+        }
+
+        void Shiftup(int child)
+        {
             while (child > 0)
             {
                 int parent = (child - 1) / 2;

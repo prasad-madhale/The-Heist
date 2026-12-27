@@ -10,7 +10,8 @@ using UnityEngine.TestTools;
 // The test framework fails a test on any logged error or exception.
 public class AgentPlaythroughTests
 {
-    const float MaxRealSeconds = 60f;
+    const int MaxFrames = 10000; // the hard level takes 5400
+    const float SecondsPerFrame = 1f / 60; // of game time, so that every run plays out the same
 
     // What the models in models/ achieve. Update this after retraining.
     static (int gold, bool escaped) ExpectedResult(string level, int agent)
@@ -19,9 +20,9 @@ public class AgentPlaythroughTests
         switch (agent)
         {
             case QLearning.TACTICAL_AGENT: return easy ? (100, true) : (210, true);
-            case QLearning.SMART_AGENT: return easy ? (70, true) : (180, false);
-            case QLearning.NAIVE_AGENT: return easy ? (65, true) : (180, false);
-            case QLearning.SARSA_AGENT: return easy ? (100, true) : (180, true);
+            case QLearning.SMART_AGENT: return easy ? (100, true) : (210, true);
+            case QLearning.NAIVE_AGENT: return easy ? (50, true) : (60, true);
+            case QLearning.SARSA_AGENT: return easy ? (100, true) : (210, true);
             default: throw new System.ArgumentException("no agent " + agent);
         }
     }
@@ -42,6 +43,19 @@ public class AgentPlaythroughTests
     }
 
     [UnityTest]
+    public IEnumerator EscapedThiefStopsStealing()
+    {
+        PlayerPrefs.SetInt(Player.AGENT_TYPE_KEY, QLearning.TACTICAL_AGENT);
+        EditorSceneManager.OpenScene("Assets/Scenes/EasyLevel.unity");
+        yield return new EnterPlayMode();
+        QLearning.instance.Done = true;
+        yield return SceneStart();
+        yield return PlayUntilTimeIsUp();
+
+        Assert.AreEqual(0, Player.instance.get_player_gold_value());
+    }
+
+    [UnityTest]
     public IEnumerator SecondGameIsNotFrozenAfterGameOver()
     {
         PlayerPrefs.SetInt(Player.AGENT_TYPE_KEY, QLearning.TACTICAL_AGENT);
@@ -59,17 +73,17 @@ public class AgentPlaythroughTests
 
     static IEnumerator SceneStart()
     {
+        Time.captureDeltaTime = SecondsPerFrame;
         yield return null;
         yield return null;
     }
 
     static IEnumerator PlayUntilTimeIsUp()
     {
-        Time.timeScale = 4;
-        float deadline = Time.realtimeSinceStartup + MaxRealSeconds;
+        int lastFrame = Time.frameCount + MaxFrames;
         while (Timer.instance.timelimit > 0)
         {
-            if (Time.realtimeSinceStartup > deadline)
+            if (Time.frameCount > lastFrame)
                 Assert.Fail("the timer never ran out");
             yield return null;
         }
@@ -80,6 +94,7 @@ public class AgentPlaythroughTests
     public IEnumerator LeavePlayMode()
     {
         Time.timeScale = 1;
+        Time.captureDeltaTime = 0;
         yield return new ExitPlayMode();
     }
 }
